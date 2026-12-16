@@ -1,0 +1,77 @@
+# 作業のファイル
+
+見積書・作業報告の写真・図面・契約書などを、ビルメンNEXT の**取引先・作業・作業実施**に関連づけて置く。置いたファイルは画面の取引先・作業台帳・実施予定の詳細に出て、名前と説明で探せる。社外には期限付きのリンクで渡せる。各フィールドの型は [schema.md](schema.md) の `## mutation uploadWorkFile`、`## type WorkFile`、`## input WorkFileTargetInput` などを見る。
+
+LINE で送る添付は、これとは別の共有ファイル([shared-files.md](shared-files.md))を使う。仕事の記録として残すものは作業のファイルに置く。
+
+## 必要なスコープ
+
+| 操作 | スコープ |
+|---|---|
+| 読む(`workFiles`、`workFile`、`links`、`contentUrl`) | `works.file.read` |
+| 上げる・直す・関連づける・外す・消す・リンクの発行と取り消し | `works.file.write`(リンクは社外公開になる) |
+
+組み込みのオーナーのロールには両方入っている。
+
+## 関連づける先
+
+`WorkFileTargetInput { targetType, partnerId, workId, executionScheduleId }`
+
+| `targetType` | 渡す ID | 使いどころ |
+|---|---|---|
+| `PARTNER` | `partnerId` | 取引先の契約書・見積書(作業がまだ無いときも) |
+| `WORK` | `workId` | 作業の仕様書・図面・定期の見積 |
+| `EXECUTION` | `workId` と `executionScheduleId` | その日の作業報告の写真・報告書 |
+
+- 作業実施の ID は実施予定の `id`(`作業の ID-日付` の形)。`workId` と食い違うと `INVALID_TARGET`
+- 1 つのファイルを複数の先に関連づけてよい(取引先と作業の両方など)。関連づけを外してもファイルは残る
+
+## 上げる
+
+`uploadWorkFile(input: { fileBase64, fileName, contentType, description, relations })` → `{ result file { id } }`
+
+- `fileBase64` は base64(data URL も可)。**1 ファイル 10MB まで。** `contentType` を省くと拡張子から決める。HTML・SVG・XML・スクリプトは受け付けない
+- `description` は一行の説明(500 文字まで)。**中身を読んで、後から探せる言葉で付ける**(「○○ビル 2026年12月 定期清掃の見積 税込 33,000円」など)。検索はファイル名と説明にかかる
+- `relations` に関連づける先を並べる。上げると同時に関連づく
+- 同じ中身を二重に上げても置き場は 1 つで済む(記録は別々にできる)。同じものを上げ直さないよう、先に `workFiles` で確かめる
+- 結果は `result`(`SUCCESS` / `INVALID_CONTENT` / `TOO_LARGE` / `INVALID_FILE_NAME` / `UNSUPPORTED_TYPE` / `INVALID_TARGET` / `TARGET_NOT_FOUND` / `STORAGE_NOT_CONFIGURED`)
+
+base64 は大きいので、MCP のツールではなく `bm_next_graphql.py` に変数のファイル(`--vars @file`)で渡す。
+
+```sh
+python3 - 見積書.pdf partner-id "○○ビル 定期清掃の見積" > /tmp/upload-vars.json <<'PY'
+import base64, json, os, sys
+path, partner, description = sys.argv[1:4]
+print(json.dumps({"i": {
+    "fileBase64": base64.b64encode(open(path, "rb").read()).decode(),
+    "fileName": os.path.basename(path),
+    "description": description,
+    "relations": [{"targetType": "PARTNER", "partnerId": partner}],
+}}))
+PY
+python3 $BM/bm_next_graphql.py 'mutation($i: UploadWorkFileInput!) { uploadWorkFile(input: $i) { result file { id fileName size } } }' --vars @/tmp/upload-vars.json
+rm /tmp/upload-vars.json
+```
+
+何枚もの写真をまとめて上げるときは、1 枚ずつ同じように呼ぶ。先に枚数と関連づける先をユーザーに見せて確認する。
+
+## 探す・読む
+
+- `workFiles(target: { targetType: WORK, workId: "..." }, first: 50)`: その先に関連づいたもの。新しい順
+- `workFiles(text: "見積", first: 50)`: ファイル名・説明で探す(`target` と一緒に使ってもよい)
+- `workFile(id:)` で 1 つ。`relations { targetType partnerId workId executionScheduleId relatedAt }` で関連づけ先を見る
+- 中身は `contentUrl`(10 分で切れる署名付き URL)から認証なしで落とす。社外に渡すものではない
+
+## 直す・関連づける・外す・消す
+
+- `updateWorkFile(input: { id, fileName, description })`: 渡した項目だけ変わる。`description: ""` で説明を消す
+- `relateWorkFile(input: { fileId, target })` / `unrelateWorkFile(input: { fileId, target })`
+- `deleteWorkFile(id:)`: 消すと、そのファイルの共有リンクもすべて取り消される。**消す前にユーザーに確認する**
+- 結果の `result` が `FILE_NOT_FOUND` なら、ファイルが無いか消してある
+
+## 社外に渡す
+
+`createWorkFileShareLink(input: { fileId, expiresInDays, purpose, recipient })` → `{ result link { id url expiresAt } }`
+
+- 渡し方の決まりは共有ファイルと同じ([shared-files.md](shared-files.md) の「渡す」): 相手ごとに 1 本、期限は 1〜30 日、**発行する前にファイル・相手・期限をユーザーに確認する**、`url` は相手あての本文にだけ入れる
+- 取り消しは `revokeWorkFileShareLink(token: <link.id>)`。発行したリンクは `workFile(id:) { links { ... } }` で見られる

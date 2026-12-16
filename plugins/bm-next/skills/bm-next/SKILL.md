@@ -1,0 +1,112 @@
+---
+name: bm-next
+description: ビルメンNEXT(ビルメンテナンス向けの業務プラットフォーム)の GraphQL API を API ゲートウェイ経由で操作する。業務(work)・1 回だけのスポットの作業と実施日・作業の休止期間(年末年始など)・割当(assignment)・不在・パートナー・実施月・月次の業務状況、施設・メーターと検針、組織・メンバー・ロール・API キー、LINE 公式アカウントのメッセージの受信の確認・受信した写真やファイルの取得・写真やファイルを添付した送信・連携済みメンバーへの一斉送信と LINE の友だちのメンバーへの連携、ファイルを置いて期限付きのリンクで社外に渡す共有ファイル、見積書・作業報告の写真などを取引先・作業・作業実施に関連づけて置く作業のファイルなどの検索、一覧の取得・集計、登録・更新と、作業予定・検針表の Excel 帳票テンプレートの作成・登録・出力を扱う。「ビルメンNEXT の業務を一覧して」「今月の割当を集計して」「施設のメーター一覧を出して」「不在を登録して」「○○さんのスポット、受注したので作って」「スポットの日程を来週の火曜に決めて」「日程未定のスポットを見せて」「作業予定の Excel テンプレートを作って」「検針表のテンプレートを登録して」「LINE に来たメッセージを見せて」「LINE で送られてきた写真をメールで転送して」「この写真を LINE で送って」「この報告書を顧客にリンクで共有して」「この見積書を○○さんの取引先に置いて」「今日の作業の写真を上げて」「○○ビルの見積書を探して」「この清掃員に LINE で送って」「清掃員みんなに LINE で一斉送信して」「LINE の友だちをメンバーに結んで」などの依頼で使う。
+---
+
+# ビルメンNEXT API
+
+ビルメンNEXT の GraphQL API を、API ゲートウェイ経由で呼び出す。トークンの発行とスクリプトの基本的な使い方は、`heddleway` プラグインの `heddleway` スキルに従う。
+
+## 手順
+
+1. `heddleway` スキルの手順で、作業する組織のコネクタ(「コネクタの選び方」)を選び、サービス `bm-next` の認証情報を選んでトークンを発行し、`GW_TOKEN` と `GW_BASE_URL` を設定する。
+   - 認証情報はビルメンNEXT の API キー(`bmn_` で始まる)。ユーザーがビルメンNEXT で発行し、ゲートウェイの画面で登録する。Claude が `createApiKey` で発行してはいけない(キーが会話に残る)。
+   - 1 つのゲートウェイにつなげるキーは 1 つ。ビルメンNEXT の別の組織のキーは、その組織のゲートウェイのコネクタにある。
+2. まず `{ myOrganization { id name } myScopes }` で、どの組織として動いているかと、使えるスコープを確かめる。
+3. 使うクエリやミューテーションを [references/schema.md](references/schema.md) で探す。見出しは `## query works`、`## mutation createRole`、`## type Work` の形なので、`grep -n "^## query works" references/schema.md` のように検索して、その節だけ読む。ファイル全体は大きいので、丸ごと読まない。
+4. スクリプトで呼び出す。
+   - 1 回のクエリやミューテーション: `scripts/bm_next_graphql.py`
+   - 一覧の全ページ取得: `scripts/bm_next_all.py`(`continuationToken` をたどる)
+
+```sh
+BM=${CLAUDE_SKILL_DIR}/scripts
+python3 $BM/bm_next_graphql.py '{ myOrganization { id name } myScopes }'
+python3 $BM/bm_next_graphql.py 'query($y: Int!, $m: Int!) { executionMonth(year: $y, month: $m) { id status } }' --vars '{"y": 2026, "m": 9}'
+python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results { id name status } continuationToken } }' --csv id,name,status -o works.csv
+```
+
+長いクエリは `@query.graphql` のようにファイルから読ませる(`--vars @vars.json` も同じ)。
+
+## API の要点
+
+- 入り口は `POST /graphql` 1 つだけ。ゲートウェイ経由では `<base_url>/bm-next/graphql`。スクリプトが組み立てるので、パスは意識しなくてよい。
+- **エラーは HTTP 200 で返る。** 認証に失敗しても 200 で、本文の `errors` に入る。API キーが無効・失効・未登録のときは `extensions.code` が `AUTH_NOT_AUTHENTICATED` になる。スクリプトは `errors` があると標準エラーに出して、終了コード 1 で終わる。
+- 使えるクエリとミューテーションは、キーの持ち主のロールに付いたスコープで決まる。スコープがないと、そのフィールドはエラーになる。リファレンスの「必要な権限」の `scope` を、`myScopes` と突き合わせる。
+- 一覧は `{ results, continuationToken }` を返す。次のページは、`continuationToken` を `from` 引数に渡す。件数の引数は、`limit`、`count`、`first` とクエリごとに名前が違う。
+- ID はすべて文字列(`String`)。日付は `LocalDate`(`2026-09-01`)、日時は `DateTime`(ISO 8601)。
+- 状態は enum(`GenericEntityStatus` は `DRAFT`、`PUBLISHED`、`ARCHIVED`)。一覧の `statuses` などの引数で絞る。既定でアーカイブ済みが含まれるかは、クエリごとに違うので確かめる。
+- ミューテーションは、`input` を 1 つ取り、結果を包んだ `...Payload` を返す。返してほしい項目は、自分で選ぶ。
+
+## 主なリソース
+
+| やりたいこと | クエリ |
+|---|---|
+| 自分の組織・スコープ・契約 | `myOrganization`、`myScopes`、`myEntitlements` |
+| 業務(作業の定義) | `works`、`work`、`workTagKeys` |
+| スポット(1 回だけの作業) | `spotWorks`、`createWork`(`frequency: ONCE`)、`scheduleSpotWork`、`updateWork`(`spotWindow`) |
+| 業務の割当 | `assignments`、`assignment`、`worker` |
+| 月次の実施状況 | `executionMonths`、`monthlyWorkStatuses`、`monthlyWorkStatus` |
+| 不在・祝日 | `absences`、`absencesByMonth`、`nationalHolidays` |
+| パートナー(取引先の組織) | `partners`、`organizationLinks` |
+| 施設・メーター・検針 | `facilities`、`facility`、`meters`、`meterChanges` |
+| メンバー・ロール・API キー | `members`、`roles`、`myApiKeys` |
+| LINE 公式アカウント | `lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
+| 共有ファイル・共有リンク | `uploadSharedFile`、`createFileShareLink`、`revokeFileShareLink`、`deleteSharedFile`、`sharedFiles`、`sharedFile` |
+| 作業のファイル | `uploadWorkFile`、`workFiles`、`workFile`、`updateWorkFile`、`relateWorkFile`、`unrelateWorkFile`、`deleteWorkFile`、`createWorkFileShareLink`、`revokeWorkFileShareLink` |
+| Excel 帳票のテンプレート | `savedWorkFilters`、`facilityReportTemplate`、`uploadScheduleReportTemplate`、`uploadFacilityReportTemplate` |
+
+## LINE 公式アカウントの送受信
+
+組織の LINE 公式アカウントに届いたメッセージと、ビルメンNEXT から送ったメッセージの原本を読み(`lineEvents`、`lineConversation`)、受信した写真・ファイルの中身を取り(`contentUrl`)、テキストや写真・ファイルを送り(`sendLineMessage`)、LINE の友だちをメンバーに結ぶ(`lineLinkCandidates`、`linkLineAccountFromMessage`)。使う前に [references/line.md](references/line.md) を読む。
+
+- 読む・送るには `platform.line-message.read` / `.send` のスコープが要る。組み込みのオーナーのロールには入っていない。
+- `lineEvents` は `endCursor` と `hasMore` で続きを読む形なので、`bm_next_all.py` は使えない。
+- 送る宛先は LINE の userId(`U...`)。送る前に宛先・本文・添付(ファイル名)をユーザーに確認し、`retryKey` に UUID を渡す。失敗も `result` の enum で返る。
+- LINE の管理画面から返した分は原本に残らない。
+- 受信した画像・ファイルは `contentUrl`(10 分で切れる署名付き URL)から認証なしで落とす。メールで転送するときは URL を貼らずに添付する。
+- 写真やファイルを送るときは、先に共有ファイルとして置いて `attachments` に ID を渡す(本文と合わせて 5 通まで)。
+- 何人かに同じメッセージを送るときは `sendLineBroadcast`(宛先は LINE を連携したメンバーだけ、`lineBroadcastRecipients` で見る。200 人まで)。月の送信数は人数分使うので、人数と名前を見せて確認してから送る。送れなかった人だけを同じ `retryKey` で送り直せる。
+
+## スポット(1 回だけの作業)
+
+定期でない 1 回だけの仕事は、頻度 `ONCE` の作業(スポット)にする。担当枠・割当・ファイル・作業予定の Excel・取引先との共有は定期と同じように使える。
+
+- **`works` は頻度を指定しないと定期だけを返す。** スポットは `spotWorks(state: UNSCHEDULED | SCHEDULED | DONE)` で引く。日程未定・予定あり(今日以降の実施日がある)は全部、実施済みは新しい順に `limit` 件(既定 50)。頻度でまとめて見たいときは `works(frequencies: [ONCE])`。
+- 日程は `spot { dates earliestDate dueDate state }`。`dates` が実施日(何日もかける仕事は複数)、`earliestDate` が「いつごろから」、`dueDate` が「いつまでに」。実施日のある月にだけ実施予定ができ、日程未定のスポットはどの月にも出ない。
+- 作る: `createWork(input: { name, frequency: ONCE, spot: { dueDate: "2027-01-31" } })` で作り、取引先は `setWorkClientPartner` で付ける。開始日などの `scheduleConstraint` の期間は使わない(時間帯 `timeFrames` は使う)。スポットを作るのは受注してから。
+- 実施日を決める・変える: `scheduleSpotWork(input: { workId, dates: ["2027-01-18", "2027-01-19"] })`。**渡した一覧で丸ごと置き換わる**(`[]` で日程未定に戻る)。月をまたいで動かしてよく、古い月の実施予定は消えて新しい月にできる。消える月の実績も一緒に消えるので、実施済みの日付を外すときはユーザーに確かめる。
+- 「いつごろから」「いつまでに」を変える: `updateWork(input: { id, spotWindow: { earliestDate, dueDate } })`。2 つとも置き換わる(`null` で消える)。
+- 受注した見積書: 見積の段階では取引先に関連づけてある。スポットを作ったら、取引先の見積書(`workFiles`)を探し、どれかをユーザーに確かめてから、同じファイルをスポットにも関連づける(`relateWorkFile`)。
+- 不定期にくり返す仕事は毎回別のスポットにする。前回のスポットを読み、名前・担当枠・時間帯・取引先・タグを写して `createWork` で作り、日程は空にする。
+- スポットと定期の切り替え(`updateWork` の `frequency`)は下書きのうちだけできる。
+
+## 作業の休止期間(年末年始など)
+
+作業ごとに、臨時に休む期間(年末年始・建物の休館など)を持てる。期間内の日付には実施予定が作られない。日付の決まらない月次・年次の予定には効かない。
+
+- 読む: `works` / `work` の `scheduleConstraint { excludedPeriods { name startDate endDate } }`。開始日・終了日を含む。
+- 変える: `updateWork(input: { ..., scheduleConstraint: { excludedPeriods: [{ name: "年末年始", startDate: "2026-12-29", endDate: "2027-01-03" }] } })`。`excludedPeriods` は**渡した内容で丸ごと置き換わる**(省くと今のまま、`[]` で全部消える)。足すときは、今の期間を読んでから新しい期間を加えたリストを渡す。`name` は 50 文字まで、終了日は開始日以降。
+- 何件もの作業にまとめて同じ期間を入れるときは、対象の作業(受信した作業・アーカイブ済みは除く)と期間をユーザーに見せて確認してから、1 件ずつ `updateWork` する。
+
+## 共有ファイル(期限付きのリンクで社外に渡す)
+
+組織のファイルを置き(`uploadSharedFile`、10MB まで)、渡す相手ごとに期限付きのリンク(`createFileShareLink`、30 日まで)を発行する。リンクはログインなしで開け、相手ごとに取り消せて、開かれたかも分かる。協力会社の報告書を顧客に共有する、メールの添付が重いときにリンクで渡す、などに使う。使う前に [references/shared-files.md](references/shared-files.md) を読む。リンクを社外に出す前に、ファイルと相手をユーザーに確認する。
+
+## 作業のファイル(取引先・作業・作業実施に関連づける)
+
+見積書・契約書・図面・作業報告の写真などを置き(`uploadWorkFile`、10MB まで)、取引先・作業・作業実施に関連づける。画面の取引先・作業台帳・実施予定の詳細に出て、ファイル名と説明で探せる(`workFiles`)。上げるときは中身を読んで、後から探せる一行の説明を付ける。社外にはリンク(`createWorkFileShareLink`)で渡せる。使う前に [references/work-files.md](references/work-files.md) を読む。仕事の記録として残すものはここに置き、LINE の添付は共有ファイルを使う。
+
+## Excel 帳票のテンプレート
+
+作業予定(保存済みフィルタごと)と検針表(施設ごと)は、登録した Excel テンプレートに差し込んで出力できる。テンプレートを作る・直す・登録する・出力を確かめるときは、[references/report-templates.md](references/report-templates.md) を読む。トークンの書き方(`{{report.month}}`、`{{schedule.date}}`、`{{meter.value}}` など)、方式(テーブル方式・旧方式・固定セル方式)、`openpyxl` での作り方、登録と出力の手順がある。
+
+- 登録の前に `scripts/bm_next_template_check.py` で、サーバーに拒否されないかを確かめる。
+- 出力は GraphQL ではなく REST(`/api/works/saved-filters/{id}/report`、`/api/meter-reading/facilities/{id}/reports/{yyyyMM}/export`)。`scripts/gw_request.py`(`heddleway` スキルのものと同じ)でダウンロードする。
+
+## 注意
+
+- 登録・更新・削除・ミューテーション全般は、実行前に対象と内容をユーザーに確認する。
+- `X-Act-As-Organization`(`--act-as 組織ID`)は、System 組織のメンバーのキーだけが使える。別の組織として動くので、指定するときは対象の組織をユーザーに確認し、結果にどの組織のデータかを書く。
+- 必要な項目だけを選び、深いネストを避ける。全件が要るときは `bm_next_all.py` を使い、同じデータを何度も取らずにファイルに保存して使い回す。
+- 件数や合計を報告するときは、取得した件数を確かめる。ページが途中で切れていないか(`continuationToken` が空で終わったか)を見る。
+- リファレンスはスキーマから自動生成したもの。ビルメンNEXT のリポジトリの `plugins/bm-next/tools/gen-reference.py` で作り直す(API を変える PR で一緒に直す)。

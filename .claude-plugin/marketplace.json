@@ -1,0 +1,17 @@
+{
+  "name": "bm-next",
+  "owner": {
+    "name": "novshi-tech"
+  },
+  "metadata": {
+    "description": "ビルメンNEXT を Claude から使うスキル"
+  },
+  "plugins": [
+    {
+      "name": "bm-next",
+      "source": "./plugins/bm-next",
+      "version": "0.16.0",
+      "description": "ビルメンNEXT の GraphQL API を Heddleway 経由で呼び出すスキル。heddleway プラグインと一緒に使う"
+    }
+  ]
+}
