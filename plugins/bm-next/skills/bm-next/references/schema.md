@@ -1040,6 +1040,14 @@ relateWorkFile(input: RelateWorkFileInput!): WorkFilePayload!
 
 必要な権限: 組織に所属していること、スコープ `works.file.write`
 
+## mutation setWorkFileSharing
+
+```graphql
+setWorkFileSharing(input: SetWorkFileSharingInput!): WorkFilePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.file.write`
+
 ## mutation unrelateWorkFile
 
 ```graphql
@@ -3134,9 +3142,19 @@ size: Long!
 description: String
 uploadedByMemberId: String!
 uploadedAt: DateTime!
+origin: WorkFileOrigin
 relations: [WorkFileRelation!]!
 links: [FileShareLink!]!
+originPartner: Partner
 contentUrl: String
+```
+
+## type WorkFileOrigin
+
+```graphql
+partnerId: String
+receivedAt: DateTime!
+withdrawnAt: DateTime
 ```
 
 ## type WorkFilePayload
@@ -3155,6 +3173,8 @@ workId: String
 executionScheduleId: String
 sharing: WorkFileSharing!
 relatedAt: DateTime!
+fromOrigin: Boolean!
+withdrawnAt: DateTime
 ```
 
 ## type WorkFilterConditions
@@ -3905,6 +3925,14 @@ workId: String!
 partnerId: String
 ```
 
+## input SetWorkFileSharingInput
+
+```graphql
+fileId: String!
+target: WorkFileTargetInput!
+sharing: WorkFileSharing!
+```
+
 ## input ShareWorkDefinitionInput
 
 ```graphql
@@ -4229,6 +4257,7 @@ fileName: String!
 contentType: String
 description: String
 relations: [WorkFileTargetInput!]
+shareWithPartners: Boolean
 ```
 
 ## input WithdrawWorkSubmissionInput

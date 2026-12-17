@@ -69,6 +69,19 @@ rm /tmp/upload-vars.json
 - `deleteWorkFile(id:)`: 消すと、そのファイルの共有リンクもすべて取り消される。**消す前にユーザーに確認する**
 - 結果の `result` が `FILE_NOT_FOUND` なら、ファイルが無いか消してある
 
+## 取引先の組織に届ける(取引先と共有)
+
+元請けや協力会社もビルメンNEXT を使っていて、作業を組織間で共有している(`organizationLinks` でつながり、作業を共有した・受け取った)なら、ファイルもその作業を通して相手の組織に届けられる。
+
+`setWorkFileSharing(input: { fileId, target, sharing: SHARED_WITH_PARTNERS })` → `{ result file { id } }`
+
+- `target` は作業(`WORK`)か作業実施(`EXECUTION`)。取引先(`PARTNER`)への関連づけは共有にできない(`INVALID_TARGET`)。関連づいていなければ、関連づけてから共有にする
+- 届く先は、その作業でつながった相手すべて(作業の共有先と、受け取った作業の送り元)。作業実施は、相手の側の同じ日の実施に関連づいて届く。届くまで数秒〜数十秒かかる
+- 上げると同時に共有にするなら `uploadWorkFile` の `shareWithPartners: true`(作業・作業実施への関連づけだけが共有になる)
+- 届いたファイルは相手の組織のもの。`sharing: INTERNAL` に戻したり、関連づけを外したり、ファイルを消したりしても、相手には残り「送り元が取り下げた」と出る。**共有にする前に、ファイルと届く先(どの作業か)をユーザーに確認する**
+- 届いたファイルは `workFile { origin { receivedAt withdrawnAt } originPartner { name } }` で分かる。`relations { sharing fromOrigin withdrawnAt }` で、どの関連づけが共有中か・届いたものか・取り下げられたかが分かる
+- 届いたファイルを、さらに別の取引先に渡すかは受け取った側が決める(同じく `setWorkFileSharing`)。送り元の組織へは送り返さない
+
 ## 社外に渡す
 
 `createWorkFileShareLink(input: { fileId, expiresInDays, purpose, recipient })` → `{ result link { id url expiresAt } }`
