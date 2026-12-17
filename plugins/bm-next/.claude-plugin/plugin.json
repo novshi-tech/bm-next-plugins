@@ -1,8 +1,8 @@
 {
   "name": "bm-next",
   "displayName": "ビルメンNEXT",
-  "version": "0.16.0",
-  "description": "ビルメンNEXT の GraphQL API を Heddleway(API ゲートウェイ)経由で呼び出すスキル。トークンの発行は heddleway プラグインの heddleway スキルで行うので、そちらもインストールする。",
+  "version": "0.17.0",
+  "description": "ビルメンNEXT の GraphQL API を Heddleway(API ゲートウェイ)経由で呼び出すスキルと、困ったときにつなぎを点検してサポートに状況を送るスキル。トークンの発行は heddleway プラグインの heddleway スキルで行うので、そちらもインストールする。",
   "author": {
     "name": "novshi-tech"
   }

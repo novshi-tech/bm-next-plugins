@@ -10,8 +10,8 @@
     {
       "name": "bm-next",
       "source": "./plugins/bm-next",
-      "version": "0.16.0",
-      "description": "ビルメンNEXT の GraphQL API を Heddleway 経由で呼び出すスキル。heddleway プラグインと一緒に使う"
+      "version": "0.17.0",
+      "description": "ビルメンNEXT の GraphQL API を Heddleway 経由で呼び出すスキルと、困ったときのサポートのスキル。heddleway プラグインと一緒に使う"
     }
   ]
 }
