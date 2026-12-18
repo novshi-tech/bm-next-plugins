@@ -3,6 +3,7 @@
 ビルメンNEXT の GraphQL API を、Heddleway(API ゲートウェイ)経由で Claude から使うスキル。業務・割当・スポット・検針・LINE・共有ファイル・作業のファイル・Excel 帳票テンプレートを扱う。トークンの発行は Heddleway の `heddleway` プラグインの `heddleway` スキルで行うので、両方を入れる。
 
 - スキル: `skills/bm-next/SKILL.md`。スキーマの参照は `skills/bm-next/references/schema.md`(自動生成)
+- スキル: `skills/file-import/SKILL.md`。フォルダにたまった過去のファイルを、一行の説明(Haiku のサブエージェントが中身を見て付ける)と取引先の関連づけつきで、作業のファイルにまとめて取り込む
 - スキル: `skills/support/SKILL.md`。困ったときに、つながっているかを点検し、直らなければ状況をまとめてサポートにメールで送る(メールは `heddleway` プラグインの `mail` スキル)
 - マーケットプレイス: リポジトリのルートの `.claude-plugin/marketplace.json`
 

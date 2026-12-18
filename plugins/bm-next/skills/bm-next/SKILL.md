@@ -94,7 +94,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 
 ## 作業のファイル(取引先・作業・作業実施に関連づける)
 
-見積書・契約書・図面・作業報告の写真などを置き(`uploadWorkFile`、10MB まで)、取引先・作業・作業実施に関連づける。画面の取引先・作業台帳・実施予定の詳細に出て、ファイル名と説明で探せる(`workFiles`)。上げるときは中身を読んで、後から探せる一行の説明を付ける。作業・作業実施への関連づけを「取引先と共有」にすると(`setWorkFileSharing`)、その作業でつながった取引先の組織(元請け・協力会社)にも届く。つながっていない相手にはリンク(`createWorkFileShareLink`)で渡す。使う前に [references/work-files.md](references/work-files.md) を読む。仕事の記録として残すものはここに置き、LINE の添付は共有ファイルを使う。
+見積書・契約書・図面・作業報告の写真などを置き(`uploadWorkFile`、10MB まで)、取引先・作業・作業実施に関連づける。画面の取引先・作業台帳・実施予定の詳細に出て、ファイル名と説明で探せる(`workFiles`)。上げるときは中身を読んで、後から探せる一行の説明を付ける。作業・作業実施への関連づけを「取引先と共有」にすると(`setWorkFileSharing`)、その作業でつながった取引先の組織(元請け・協力会社)にも届く。つながっていない相手にはリンク(`createWorkFileShareLink`)で渡す。使う前に [references/work-files.md](references/work-files.md) を読む。仕事の記録として残すものはここに置き、LINE の添付は共有ファイルを使う。フォルダにたまった過去のファイルをまとめて取り込むときは、`file-import` スキルを使う。
 
 ## Excel 帳票のテンプレート
 
