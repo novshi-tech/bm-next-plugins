@@ -23,7 +23,7 @@ LINE で送る添付は、これとは別の共有ファイル([shared-files.md]
 | `WORK` | `workId` | 作業の仕様書・図面・定期の見積 |
 | `EXECUTION` | `workId` と `executionScheduleId` | その日の作業報告の写真・報告書 |
 
-- 作業実施の ID は実施予定の `id`(`作業の ID-日付` の形)。`workId` と食い違うと `INVALID_TARGET`
+- 作業実施の ID は実施予定の `id`(定期は `作業の ID-日付` の形、スポットは `作業の ID-実施日の id` の形で日付を動かしても変わらない)。`workId` と食い違うと `INVALID_TARGET`
 - 1 つのファイルを複数の先に関連づけてよい(取引先と作業の両方など)。関連づけを外してもファイルは残る
 
 ## 上げる

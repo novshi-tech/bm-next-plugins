@@ -2949,9 +2949,17 @@ nextAttemptEnabledAt: DateTime
 resultCode: SignInWithPasskeyValidationResult!  # Result code indicating the outcome of the passkey sign-in
 ```
 
+## type SpotOccurrence
+
+```graphql
+id: String!
+date: LocalDate!
+```
+
 ## type SpotSchedule
 
 ```graphql
+occurrences: [SpotOccurrence!]!
 dates: [LocalDate!]!
 earliestDate: LocalDate
 dueDate: LocalDate
@@ -3908,7 +3916,7 @@ timeFrames: [TimeFrameInput!]!
 
 ```graphql
 workId: String!
-dates: [LocalDate!]!
+occurrences: [SpotOccurrenceInput!]!
 ```
 
 ## input SetWorkClientPartnerInput
@@ -3965,6 +3973,13 @@ authenticatorAssertionRawResponse: String!  # JSON-serialized WebAuthn assertion
 ```graphql
 id: String!
 code: String!
+```
+
+## input SpotOccurrenceInput
+
+```graphql
+id: String
+date: LocalDate!
 ```
 
 ## input SpotScheduleInput
