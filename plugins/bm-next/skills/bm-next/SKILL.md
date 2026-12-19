@@ -1,6 +1,6 @@
 ---
 name: bm-next
-description: ビルメンNEXT(ビルメンテナンス向けの業務プラットフォーム)の GraphQL API を API ゲートウェイ経由で操作する。業務(work)・1 回だけのスポットの作業と実施日・作業の休止期間(年末年始など)・割当(assignment)・不在・パートナー・実施月・月次の業務状況、施設・メーターと検針、組織・メンバー・ロール・API キー、LINE 公式アカウントのメッセージの受信の確認・受信した写真やファイルの取得・写真やファイルを添付した送信・連携済みメンバーへの一斉送信と LINE の友だちのメンバーへの連携、ファイルを置いて期限付きのリンクで社外に渡す共有ファイル、見積書・作業報告の写真などを取引先・作業・作業実施に関連づけて置く作業のファイルなどの検索、一覧の取得・集計、登録・更新と、作業予定・検針表の Excel 帳票テンプレートの作成・登録・出力を扱う。「ビルメンNEXT の業務を一覧して」「今月の割当を集計して」「施設のメーター一覧を出して」「不在を登録して」「○○さんのスポット、受注したので作って」「スポットの日程を来週の火曜に決めて」「日程未定のスポットを見せて」「作業予定の Excel テンプレートを作って」「検針表のテンプレートを登録して」「LINE に来たメッセージを見せて」「LINE で送られてきた写真をメールで転送して」「この写真を LINE で送って」「この報告書を顧客にリンクで共有して」「この見積書を○○さんの取引先に置いて」「今日の作業の写真を上げて」「○○ビルの見積書を探して」「この清掃員に LINE で送って」「清掃員みんなに LINE で一斉送信して」「LINE の友だちをメンバーに結んで」などの依頼で使う。
+description: ビルメンNEXT(ビルメンテナンス向けの業務プラットフォーム)の GraphQL API を API ゲートウェイ経由で操作する。業務(work)・1 回だけのスポットの作業と実施日・作業の休止期間(年末年始など)・割当(assignment)・不在・パートナー・実施月・月次の業務状況、施設・メーターと検針、組織・メンバー・ロール・API キー、LINE 公式アカウントのメッセージの受信の確認・受信した写真やファイルの取得・写真やファイルを添付した送信・連携済みメンバーへの一斉送信と LINE の友だちのメンバーへの連携、ファイルを置いて期限付きのリンクで社外に渡す共有ファイル、見積書・作業報告の写真などを取引先・作業・作業実施に関連づけて置く作業のファイル、取引先との契約(請求項目・単価・支払条件)の台帳と月ごとの請求(対象期間・支払期日・明細・税額、1 枚にまとめる候補)などの検索、一覧の取得・集計、登録・更新と、作業予定・検針表の Excel 帳票テンプレートの作成・登録・出力を扱う。「ビルメンNEXT の業務を一覧して」「今月の割当を集計して」「施設のメーター一覧を出して」「不在を登録して」「○○さんのスポット、受注したので作って」「スポットの日程を来週の火曜に決めて」「日程未定のスポットを見せて」「作業予定の Excel テンプレートを作って」「検針表のテンプレートを登録して」「LINE に来たメッセージを見せて」「LINE で送られてきた写真をメールで転送して」「この写真を LINE で送って」「この報告書を顧客にリンクで共有して」「この見積書を○○さんの取引先に置いて」「今日の作業の写真を上げて」「○○ビルの見積書を探して」「この清掃員に LINE で送って」「清掃員みんなに LINE で一斉送信して」「LINE の友だちをメンバーに結んで」「○○ビルの清掃の契約を登録して」「12 月の請求を見せて」「契約のない作業を探して」などの依頼で使う。
 ---
 
 # ビルメンNEXT API
@@ -53,6 +53,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 | LINE 公式アカウント | `lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
 | 共有ファイル・共有リンク | `uploadSharedFile`、`createFileShareLink`、`revokeFileShareLink`、`deleteSharedFile`、`sharedFiles`、`sharedFile` |
 | 作業のファイル | `uploadWorkFile`、`workFiles`、`workFile`、`updateWorkFile`、`relateWorkFile`、`unrelateWorkFile`、`setWorkFileSharing`、`deleteWorkFile`、`createWorkFileShareLink`、`revokeWorkFileShareLink` |
+| 契約と月の請求 | `contracts`、`contract`、`createContract`、`updateContract`、`updateContractStatus`、`spotContracts`、`scheduleSpotContract`、`createBillingMonth`、`billingMonth`、`billings`、`billing`、`worksWithoutContract` |
 | Excel 帳票のテンプレート | `savedWorkFilters`、`facilityReportTemplate`、`uploadScheduleReportTemplate`、`uploadFacilityReportTemplate` |
 
 ## LINE 公式アカウントの送受信
@@ -100,6 +101,15 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 ## 作業のファイル(取引先・作業・作業実施に関連づける)
 
 見積書・契約書・図面・作業報告の写真などを置き(`uploadWorkFile`、10MB まで)、取引先・作業・作業実施に関連づける。画面の取引先・作業台帳・実施予定の詳細に出て、ファイル名と説明で探せる(`workFiles`)。上げるときは中身を読んで、後から探せる一行の説明を付ける。作業・作業実施への関連づけを「取引先と共有」にすると(`setWorkFileSharing`)、その作業でつながった取引先の組織(元請け・協力会社)にも届く。つながっていない相手にはリンク(`createWorkFileShareLink`)で渡す。使う前に [references/work-files.md](references/work-files.md) を読む。仕事の記録として残すものはここに置き、LINE の添付は共有ファイルを使う。フォルダにたまった過去のファイルをまとめて取り込むときは、`file-import` スキルを使う。
+
+## 契約と月の請求
+
+取引先との契約(請求項目・数量・単価(税抜)・税率区分・適用期間・リンクする作業・支払条件)を台帳に置き(`createContract`、下書きで作り `updateContractStatus` で公開)、発生月ごとの請求(対象期間・締め日・支払期日・明細・税額)を読む(`billings`)。受注(`SALES`)と発注(`PURCHASE`)を同じ形で持つ。使う前に [references/contracts.md](references/contracts.md) を読む。
+
+- `works.contract.read` / `.write` のスコープが要る。金額が入るので、現場スタッフのロールには付かない。
+- 月の請求は、先に `createBillingMonth` でその月を作ってから読む。作っていない月の `billings` は空。
+- `updateContract` の `items` は渡した一覧で丸ごと置き換わる。今の項目を読み、直す項目には `id` を付けて渡す。
+- 請求書の発行・番号・PDF・会計ソフトへの書き出しと、月ごとの金額の調整はまだない。
 
 ## Excel 帳票のテンプレート
 

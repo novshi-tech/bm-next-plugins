@@ -290,6 +290,62 @@ organizations(search: String kind: OrganizationKind from: String first: Int): Qu
 
 必要な権限: System 組織の管理者のみ
 
+## query contracts
+
+```graphql
+contracts(name: String direction: ContractDirection partnerId: String frequencies: [ScheduleFrequency!] statuses: [GenericEntityStatus!] from: String limit: Int): QueryResultOfContract!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query contract
+
+```graphql
+contract(id: String!): Contract!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query spotContracts
+
+```graphql
+spotContracts(state: SpotState! limit: Int): [Contract!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query billingMonth
+
+```graphql
+billingMonth(month: YearMonthInput!): BillingMonth
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query billings
+
+```graphql
+billings(month: YearMonthInput! direction: ContractDirection): [BillingGroup!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query billing
+
+```graphql
+billing(id: String!): Billing
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query worksWithoutContract
+
+```graphql
+worksWithoutContract(direction: ContractDirection!): [Work!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`、スコープ `works.work.read`
+
 ## query myExecutionSchedules
 
 ```graphql
@@ -895,6 +951,46 @@ deleteSharedFile(id: String!): SharedFileChangePayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `platform.shared-file.write`
+
+## mutation createContract
+
+```graphql
+createContract(input: CreateContractInput!): ContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation updateContract
+
+```graphql
+updateContract(input: UpdateContractInput!): ContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation updateContractStatus
+
+```graphql
+updateContractStatus(input: UpdateContractStatusInput!): ContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation scheduleSpotContract
+
+```graphql
+scheduleSpotContract(input: ScheduleSpotContractInput!): ContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation createBillingMonth
+
+```graphql
+createBillingMonth(input: CreateBillingMonthInput!): CreateBillingMonthPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
 
 ## mutation inviteOrganizationLink
 
@@ -1651,12 +1747,90 @@ assignments(year: Int! month: Int!): QueryResultOfAssignment!
 assignment: Assignment!
 ```
 
+## type Billing
+
+```graphql
+id: String!
+yearMonth: YearMonth!
+contract: Contract!
+contractId: String!
+contractName: String!
+partnerId: String!
+direction: ContractDirection!
+invoiceSeparately: Boolean!
+periodFrom: LocalDate!
+periodTo: LocalDate!
+closingDate: LocalDate!
+dueDate: LocalDate!
+lines: [BillingLine!]!
+taxTotals: [BillingTaxTotal!]!
+executions: [BillingExecution!]!
+taxRounding: TaxRounding!
+net: Long!
+tax: Long!
+total: Long!
+```
+
 ## type BillingAccount
 
 ```graphql
 id: String!
 organizationId: String!
 stripeCustomerId: String!
+```
+
+## type BillingExecution
+
+```graphql
+workId: String!
+executionScheduleId: String!
+date: LocalDate
+```
+
+## type BillingGroup
+
+```graphql
+partnerId: String!
+direction: ContractDirection!
+yearMonth: YearMonth!
+closingDate: LocalDate!
+dueDate: LocalDate!
+billings: [Billing!]!
+taxTotals: [BillingTaxTotal!]!
+net: Long!
+tax: Long!
+total: Long!
+partner: Partner
+```
+
+## type BillingLine
+
+```graphql
+itemId: String!
+name: String!
+quantity: Decimal!
+unit: String!
+unitAmount: Long!
+amount: Long!
+taxCategory: TaxCategory!
+workIds: [String!]!
+```
+
+## type BillingMonth
+
+```graphql
+id: String!
+yearMonth: YearMonth!
+status: BillingMonthStatus!
+```
+
+## type BillingTaxTotal
+
+```graphql
+taxCategory: TaxCategory!
+net: Long!
+tax: Long!
+ratePercent: Int!
 ```
 
 ## type BillingTerms
@@ -1679,6 +1853,43 @@ startYear: Int!
 id: String!
 ```
 
+## type Contract
+
+```graphql
+id: String!
+name: String!
+partnerId: String!
+direction: ContractDirection!
+status: GenericEntityStatus!
+frequency: ScheduleFrequency!
+scheduleConstraint: ScheduleConstraint!
+spot: SpotSchedule
+paymentTerms: PaymentTerms!
+invoiceSeparately: Boolean!
+items: [ContractItem!]!
+partner: Partner
+```
+
+## type ContractItem
+
+```graphql
+id: String!
+name: String!
+quantity: Decimal!
+unit: String!
+unitAmount: Long!
+taxCategory: TaxCategory!
+fromMonth: YearMonth
+toMonth: YearMonth
+workIds: [String!]!
+```
+
+## type ContractPayload
+
+```graphql
+contract: Contract!
+```
+
 ## type CorrectWorkActivityPayload
 
 ```graphql
@@ -1697,6 +1908,12 @@ adjustment: ExecutionScheduleAdjustment!
 ```graphql
 apiKey: ApiKey!
 rawKey: String!
+```
+
+## type CreateBillingMonthPayload
+
+```graphql
+billingMonth: BillingMonth!
 ```
 
 ## type CreateCheckoutSessionPayload
@@ -2584,6 +2801,14 @@ lastUsedAt: DateTime!
 id: String!
 ```
 
+## type PaymentTerms
+
+```graphql
+closingDay: Int!
+paymentMonthOffset: Int!
+paymentDay: Int!
+```
+
 ## type PhotoPayload
 
 ```graphql
@@ -2615,6 +2840,13 @@ continuationToken: String
 
 ```graphql
 results: [Assignment!]!
+continuationToken: String
+```
+
+## type QueryResultOfContract
+
+```graphql
+results: [Contract!]!
 continuationToken: String
 ```
 
@@ -3426,6 +3658,20 @@ cancelUrl: String!
 meterId: String!
 ```
 
+## input ContractItemInput
+
+```graphql
+id: String
+name: String!
+quantity: Decimal!
+unit: String!
+unitAmount: Long!
+taxCategory: TaxCategory
+fromMonth: YearMonthInput
+toMonth: YearMonthInput
+workIds: [String!]
+```
+
 ## input CorrectWorkActivityInput
 
 ```graphql
@@ -3468,6 +3714,27 @@ workId: String!
 assignmentFrameId: String!
 worker: WorkerRefInput!
 scheduleConstraint: ScheduleConstraintInput
+```
+
+## input CreateBillingMonthInput
+
+```graphql
+year: Int!
+month: Int!
+```
+
+## input CreateContractInput
+
+```graphql
+name: String!
+partnerId: String!
+direction: ContractDirection!
+frequency: ScheduleFrequency!
+scheduleConstraint: ScheduleConstraintInput
+spot: SpotScheduleInput
+paymentTerms: PaymentTermsInput
+invoiceSeparately: Boolean
+items: [ContractItemInput!]
 ```
 
 ## input CreateExecutionMonthInput
@@ -3771,6 +4038,14 @@ email: String!
 product: Product!
 ```
 
+## input PaymentTermsInput
+
+```graphql
+closingDay: Int!
+paymentMonthOffset: Int!
+paymentDay: Int!
+```
+
 ## input RecordMeterValueInput
 
 ```graphql
@@ -3910,6 +4185,13 @@ excludedPeriods: [ExcludedPeriodInput!]
 ```graphql
 date: LocalDate!
 timeFrames: [TimeFrameInput!]!
+```
+
+## input ScheduleSpotContractInput
+
+```graphql
+contractId: String!
+occurrences: [SpotOccurrenceInput!]!
 ```
 
 ## input ScheduleSpotWorkInput
@@ -4077,6 +4359,28 @@ workId: String!
 assignmentFrameId: String!
 worker: WorkerRefInput
 scheduleConstraint: ScheduleConstraintInput
+```
+
+## input UpdateContractInput
+
+```graphql
+id: String!
+name: String
+partnerId: String
+direction: ContractDirection
+frequency: ScheduleFrequency
+scheduleConstraint: ScheduleConstraintInput
+spotWindow: SpotWindowInput
+paymentTerms: PaymentTermsInput
+invoiceSeparately: Boolean
+items: [ContractItemInput!]
+```
+
+## input UpdateContractStatusInput
+
+```graphql
+id: String!
+status: GenericEntityStatus!
 ```
 
 ## input UpdateFacilityInput
@@ -4449,6 +4753,20 @@ INTERNAL
 ```graphql
 MONTHLY
 YEARLY
+```
+
+## enum BillingMonthStatus
+
+```graphql
+INITIALIZING
+INITIALIZED
+```
+
+## enum ContractDirection
+
+```graphql
+SALES
+PURCHASE
 ```
 
 ## enum CreateFileShareLinkResult
@@ -4842,6 +5160,22 @@ UNPAID
 INCOMPLETE
 INCOMPLETE_EXPIRED
 PAUSED
+```
+
+## enum TaxCategory
+
+```graphql
+STANDARD10
+REDUCED8
+NON_TAXABLE
+```
+
+## enum TaxRounding
+
+```graphql
+ROUND_DOWN
+ROUND_UP
+ROUND_HALF_UP
 ```
 
 ## enum TodoSeverity
