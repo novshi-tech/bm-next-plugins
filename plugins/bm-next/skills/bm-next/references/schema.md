@@ -2509,6 +2509,7 @@ difference: InvoiceDifference
 file: InvoiceFile
 recordedAt: DateTime!
 history: [InvoiceRevision!]!
+origin: InvoiceOrigin
 partner: Partner
 ```
 
@@ -2543,6 +2544,15 @@ fileName: String!
 contentType: String!
 size: Long!
 contentUrl: String
+```
+
+## type InvoiceOrigin
+
+```graphql
+organizationId: String!
+invoiceId: String!
+receivedAt: DateTime!
+version: Int!
 ```
 
 ## type InvoicePayload
