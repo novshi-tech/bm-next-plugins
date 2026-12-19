@@ -3610,6 +3610,8 @@ source: TagValueSource!
 ```graphql
 memberId: String!
 apiKeyId: String
+performer: ActivityPerformer
+workVisitId: String
 member: Member
 ```
 
@@ -3918,6 +3920,7 @@ target: TagTarget!
 allowedValues: [WorkTagAllowedValue!]!
 description: String
 status: GenericEntityStatus!
+valueOnVisitEnd: String
 ```
 
 ## type WorkTagKeyPayload
@@ -4307,6 +4310,7 @@ valueType: WorkTagValueType!
 allowedValues: [CreateWorkTagKeyAllowedValueInput!]
 description: String
 target: TagTarget
+valueOnVisitEnd: String
 ```
 
 ## input CustomerPortalSessionInput
@@ -5061,6 +5065,7 @@ id: String!
 displayName: String
 description: String
 allowedValues: [UpdateWorkTagKeyAllowedValueInput!]
+valueOnVisitEnd: String
 ```
 
 ## input UploadFacilityReportTemplateInput

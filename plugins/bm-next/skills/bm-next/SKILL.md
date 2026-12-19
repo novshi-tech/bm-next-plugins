@@ -127,7 +127,8 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 タグのキーには付ける先(`target`: 作業 `WORK`・実施 `EXECUTION`・請求 `BILLING`・契約 `CONTRACT`)がある。作業に「実施で追跡する項目」(`executionTagKeyIds`)、契約に「請求で追跡する項目」(`billingTagKeyIds`)を宣言すると、実施ごと・月の請求ごとに値を付けて追える(報告書の提出、入金の確認、会計への連携など)。使う前に [references/tags.md](references/tags.md) を読む。
 
 - 値を変える: `setExecutionTagValues`(scope `works.schedule.adjust`)・`setBillingTagValues`(`works.contract.write`)。渡した項目だけが変わる。請求書に入った月も変えられる(金額は変わらない)。
-- 読む: 実施・請求の `tags`(宣言の順に全項目。値を付けていなければ最初の選択肢か空)。だれが・いつ・どこから(画面・API)変えたかは `tagAssignment { history }`。
+- 読む: 実施・請求の `tags`(宣言の順に全項目。値を付けていなければ最初の選択肢か空)。だれが・いつ・どこから(画面・API・打刻)変えたかは `tagAssignment { history }`。
+- 打刻で入れる: 実施の選択式のキーに `valueOnVisitEnd`(選択肢の `value`)を設定すると、その項目を追跡する実施に終了の打刻が入ったとき、値が最初のままならその値が入る(出どころ `VISIT`)。打刻を使う組織では「実施した」を人が付けなくてよい。詳しくは [references/tags.md](references/tags.md) の「打刻の終了で値を入れる」。
 - 一覧の値は数秒遅れて変わる。変えた直後はミューテーションの返り値を見る。
 - まとめて付けるときは、対象の請求・実施と値をユーザーに見せて確かめてから 1 件ずつ付ける。
 - ビュー: 保存フィルターに、実施・請求の値の条件(`derivedTagValues`)・見る期間(`months`、表示中の月までの 1〜12 か月)・一覧に出す項目と分け方(`display`)を足したもの。「報告書待ちを見せて」と名前で言われたら、`savedWorkFilters` で ID を引いて `savedWorkFilterExecutionSchedules`(請求は `savedWorkFilterBillings`)で読む。数は `savedWorkFilterCounts`。作り方は [references/tags.md](references/tags.md) の「ビュー」。

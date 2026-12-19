@@ -93,9 +93,29 @@ mutation($input: SetExecutionTagValuesInput!) {
 
 `tagAssignment { values { tagKeyId value setAt setBy { memberId apiKeyId member { name } } source } history { tagKeyId from to setAt setBy { ... } source } }`。実施と請求のどちらにもある(請求は `works.contract.read` が要る)。一度も値を変えていなければ `null`。
 
-- `source`: `SCREEN`(画面)・`API`(API キー経由。Claude から変えたものはこれ)・`VISIT`(打刻。まだ使っていない)。
-- `setBy.memberId` はキーの持ち主のメンバー、`apiKeyId` は使った API キー。
+- `source`: `SCREEN`(画面)・`API`(API キー経由。Claude から変えたものはこれ)・`VISIT`(終了の打刻で入った値。下の「打刻の終了で値を入れる」)。
+- `setBy.memberId` はキーの持ち主のメンバー、`apiKeyId` は使った API キー。打刻で入った値は `setBy { performer { worker { id type } displayName } workVisitId }` に終了を打刻した実施者と訪問が入る(協力会社の作業者のときは `memberId` が空で `member` は `null`)。
 - 記録は新しい 200 件まで残る。
+
+## 打刻の終了で値を入れる
+
+実施の選択式のキー(`target: EXECUTION`、`valueType: ENUM`)には、**打刻の終了で入れる値** `valueOnVisitEnd` を 1 つ設定できる。その項目を「実施で追跡する項目」にしている作業の実施に終了の打刻が入ると、その値が入る。打刻を使っている組織では「実施した」を人が付けなくてよい。
+
+```json
+{"input": {"key": "done", "displayName": "実施", "valueType": "ENUM", "target": "EXECUTION",
+  "allowedValues": [{"value": "not-yet", "displayName": "未実施"}, {"value": "done", "displayName": "実施した"}],
+  "valueOnVisitEnd": "done"}}
+```
+
+- 値は選択肢の `value` で渡し、読むときも `workTagKey { valueOnVisitEnd }` で `value` が返る(サーバーは選択肢の ID で持つので、あとで選択肢の `value` を直しても設定はついてくる)。
+- 今あるキーに設定する・変える: `updateWorkTagKey(input: { id, valueOnVisitEnd: "done" })`。外す: `valueOnVisitEnd: ""`。省くと今のまま。
+- 設定できるのは実施の選択式のキーだけ。選択肢にない値、作業・請求・契約のキー、自由入力のキーは `INVALID_WORK_TAG_KEY`。
+- 設定に選んでいる選択肢を `allowedValues` から外すときは、同じ `updateWorkTagKey` で `valueOnVisitEnd` を変えるか `""` で外す(外さないとエラー)。
+- 入るのは、**その実施でその項目の値をまだだれも変えていないとき**だけ。人や Claude が一度でも変えた値(最初の値に戻したものも)は打刻で上書きしない。
+- 何人かが同じ実施を打刻したとき・1 人が何回か打刻したときは、最初に届いた終了で入る。同じ打刻が何度届いても 1 回分。
+- 打刻を取り消しても・時刻を直しても、入った値は戻らない。戻すときは人か Claude が `setExecutionTagValues` で直す。
+- 入るのは打刻が届いて数秒後(サーバーの裏側で入る)。設定より前に終わった打刻には入らない(打刻を作り直したときは、その時点の設定で入ることがある)。
+- 打刻で入った値は、記録の `source` が `VISIT`。画面では「打刻で入力」と出る。
 
 ## 例: 入金と会計への連携を請求で追う
 
