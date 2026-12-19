@@ -1016,6 +1016,22 @@ scheduleSpotContract(input: ScheduleSpotContractInput!): ContractPayload!
 
 必要な権限: 組織に所属していること、スコープ `works.contract.write`
 
+## mutation shareContract
+
+```graphql
+shareContract(input: ShareContractInput!): ContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation endContractShare
+
+```graphql
+endContractShare(input: EndContractShareInput!): ContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
 ## mutation createBillingMonth
 
 ```graphql
@@ -2019,6 +2035,9 @@ paymentTerms: PaymentTerms!
 invoiceSeparately: Boolean!
 items: [ContractItem!]!
 billingTagKeyIds: [String!]!
+share: ContractShare
+origin: ContractOrigin
+internalNote: String
 partner: Partner
 billings: [Billing!]!
 tags: [WorkTag!]!
@@ -2038,10 +2057,30 @@ toMonth: YearMonth
 workIds: [String!]!
 ```
 
+## type ContractOrigin
+
+```graphql
+organizationId: String!
+contractId: String!
+receivedAt: DateTime!
+version: Int!
+endedAt: DateTime
+```
+
 ## type ContractPayload
 
 ```graphql
 contract: Contract!
+```
+
+## type ContractShare
+
+```graphql
+targetOrganizationId: String!
+targetContractId: String!
+version: Int!
+sharedAt: DateTime!
+endedAt: DateTime
 ```
 
 ## type CorrectWorkActivityPayload
@@ -4065,6 +4104,7 @@ invoiceSeparately: Boolean
 items: [ContractItemInput!]
 tags: [WorkTagValueInput!]
 billingTagKeyIds: [String!]
+internalNote: String
 ```
 
 ## input CreateExecutionMonthInput
@@ -4282,6 +4322,12 @@ id: String!
 
 ```graphql
 workId: String!
+```
+
+## input EndContractShareInput
+
+```graphql
+contractId: String!
 ```
 
 ## input ExcludedPeriodInput
@@ -4633,6 +4679,12 @@ target: WorkFileTargetInput!
 sharing: WorkFileSharing!
 ```
 
+## input ShareContractInput
+
+```graphql
+contractId: String!
+```
+
 ## input ShareWorkDefinitionInput
 
 ```graphql
@@ -4794,6 +4846,7 @@ invoiceSeparately: Boolean
 items: [ContractItemInput!]
 tags: [WorkTagValueInput!]
 billingTagKeyIds: [String!]
+internalNote: String
 ```
 
 ## input UpdateContractStatusInput
