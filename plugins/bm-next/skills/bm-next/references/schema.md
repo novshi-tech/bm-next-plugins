@@ -1168,6 +1168,22 @@ deleteScheduleReportTemplate(savedFilterId: String!): DeleteScheduleReportTempla
 
 必要な権限: 組織に所属していること、スコープ `works.report.template.write`、機能フラグ `works.report.custom-template`
 
+## mutation setExecutionTagValues
+
+```graphql
+setExecutionTagValues(input: SetExecutionTagValuesInput!): TagValuesPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.schedule.adjust`
+
+## mutation setBillingTagValues
+
+```graphql
+setBillingTagValues(input: SetBillingTagValuesInput!): TagValuesPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
 ## mutation recordWorkActivity
 
 ```graphql
@@ -1852,6 +1868,8 @@ invoice: BillingInvoiceRef
 net: Long!
 tax: Long!
 total: Long!
+tags: [WorkTag!]!
+tagAssignment: TagAssignment
 ```
 
 ## type BillingAccount
@@ -2000,8 +2018,10 @@ spot: SpotSchedule
 paymentTerms: PaymentTerms!
 invoiceSeparately: Boolean!
 items: [ContractItem!]!
+billingTagKeyIds: [String!]!
 partner: Partner
 billings: [Billing!]!
+tags: [WorkTag!]!
 ```
 
 ## type ContractItem
@@ -2262,6 +2282,8 @@ isFulfilled: Boolean!
 todos: [TodoItem!]!
 hasTodos: Boolean!
 work: Work
+tags: [WorkTag!]!
+tagAssignment: TagAssignment
 ```
 
 ## type ExecutionScheduleAdjustment
@@ -3467,6 +3489,56 @@ failureReason: String
 setupFeeInvoiceItemId: String
 ```
 
+## type TagAssignment
+
+```graphql
+id: String!
+target: TagTarget!
+targetId: String!
+workId: String
+contractId: String
+yearMonth: YearMonth!
+values: [TagAssignmentValue!]!
+history: [TagValueChange!]!
+version: Int!
+```
+
+## type TagAssignmentValue
+
+```graphql
+tagKeyId: String!
+value: String!
+setAt: DateTime!
+setBy: TagValueSetBy!
+source: TagValueSource!
+```
+
+## type TagValueChange
+
+```graphql
+tagKeyId: String!
+from: String!
+to: String!
+setAt: DateTime!
+setBy: TagValueSetBy!
+source: TagValueSource!
+```
+
+## type TagValueSetBy
+
+```graphql
+memberId: String!
+apiKeyId: String
+member: Member
+```
+
+## type TagValuesPayload
+
+```graphql
+tagAssignment: TagAssignment!
+tags: [WorkTag!]!
+```
+
 ## type TimeFrame
 
 ```graphql
@@ -3563,6 +3635,7 @@ spot: SpotSchedule
 precautionsForResident: String
 assignmentFrames: [AssignmentFrame!]!
 origin: WorkOrigin
+executionTagKeyIds: [String!]!
 scheduledPersonMinutes: Int!
 todos: [TodoItem!]!
 hasTodos: Boolean!
@@ -3756,6 +3829,7 @@ id: String!
 key: String!
 displayName: String!
 valueType: WorkTagValueType!
+target: TagTarget!
 allowedValues: [WorkTagAllowedValue!]!
 description: String
 status: GenericEntityStatus!
@@ -3989,6 +4063,8 @@ spot: SpotScheduleInput
 paymentTerms: PaymentTermsInput
 invoiceSeparately: Boolean
 items: [ContractItemInput!]
+tags: [WorkTagValueInput!]
+billingTagKeyIds: [String!]
 ```
 
 ## input CreateExecutionMonthInput
@@ -4106,6 +4182,7 @@ allowFloatingTimeFrame: Boolean
 precautionsForResident: String
 spot: SpotScheduleInput
 tags: [WorkTagValueInput!]
+executionTagKeyIds: [String!]
 ```
 
 ## input CreateWorkTagKeyAllowedValueInput
@@ -4127,6 +4204,7 @@ displayName: String!
 valueType: WorkTagValueType!
 allowedValues: [CreateWorkTagKeyAllowedValueInput!]
 description: String
+target: TagTarget
 ```
 
 ## input CustomerPortalSessionInput
@@ -4516,6 +4594,23 @@ addedItems: [ContractItemInput!]
 removedItemIds: [String!]
 ```
 
+## input SetBillingTagValuesInput
+
+```graphql
+contractId: String!
+month: YearMonthInput!
+values: [WorkTagValueInput!]!
+```
+
+## input SetExecutionTagValuesInput
+
+```graphql
+workId: String!
+month: YearMonthInput!
+executionScheduleId: String!
+values: [WorkTagValueInput!]!
+```
+
 ## input SetWorkClientPartnerInput
 
 ```graphql
@@ -4697,6 +4792,8 @@ spotWindow: SpotWindowInput
 paymentTerms: PaymentTermsInput
 invoiceSeparately: Boolean
 items: [ContractItemInput!]
+tags: [WorkTagValueInput!]
+billingTagKeyIds: [String!]
 ```
 
 ## input UpdateContractStatusInput
@@ -4819,6 +4916,7 @@ displayName: String
 isHidden: Boolean
 spotWindow: SpotWindowInput
 tags: [WorkTagValueInput!]
+executionTagKeyIds: [String!]
 ```
 
 ## input UpdateWorkStatusInput
@@ -5491,6 +5589,24 @@ UNPAID
 INCOMPLETE
 INCOMPLETE_EXPIRED
 PAUSED
+```
+
+## enum TagTarget
+
+```graphql
+WORK
+EXECUTION
+BILLING
+CONTRACT
+```
+
+## enum TagValueSource
+
+```graphql
+UNKNOWN
+SCREEN
+API
+VISIT
 ```
 
 ## enum TaxCategory

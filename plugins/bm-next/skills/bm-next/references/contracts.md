@@ -47,7 +47,7 @@ mutation { updateContractStatus(input: { id: "...", status: PUBLISHED }) { contr
 
 見積書・契約書・注文書は、作業のファイル([work-files.md](work-files.md))として契約に関連づける(`targetType: CONTRACT`)。見積の段階から契約を作っておき、受注したら公開する。
 
-1. 見積を出すとき: 契約を**下書き**で作り(`createContract`。取引先・品名・数量・単価・支払条件を見積の内容で入れる)、見積書をその契約に関連づけて上げる(`uploadWorkFile(input: { ..., relations: [{ targetType: CONTRACT, contractId: "..." }] })`)。下書きの契約は請求を作らない。見積中・提出済み・失注のような進み具合を入れる項目はまだない(契約のタグで表す予定)ので、下書きの契約がどの段階かはユーザーに確かめる。
+1. 見積を出すとき: 契約を**下書き**で作り(`createContract`。取引先・品名・数量・単価・支払条件を見積の内容で入れる)、見積書をその契約に関連づけて上げる(`uploadWorkFile(input: { ..., relations: [{ targetType: CONTRACT, contractId: "..." }] })`)。下書きの契約は請求を作らない。見積中・提出済み・失注のような進み具合は、契約のタグ(付ける先 `CONTRACT` のキー、[tags.md](tags.md))で表せる。そのキーがない組織では、下書きの契約がどの段階かはユーザーに確かめる。
 2. 受注したら: 見積の内容から変わったところを `updateContract` で直し、契約書・注文書も同じ契約に関連づける。作業(スポットを含む)を作り、請求項目の `workIds` にリンクしてから、契約を公開する(`updateContractStatus(PUBLISHED)`)。スポットの作業にも同じ見積書を関連づけてよい(現場で見られる)。
 3. 失注したら: 契約は下書きのままか、アーカイブする(見積書は契約に残る)。
 
@@ -230,3 +230,7 @@ python3 $GW GET bm-next /api/works/invoices/archive -q from=2026-04-01 -q to=202
 ## 契約のない作業
 
 `worksWithoutContract(direction: SALES)` は、取引先がある(受注なら依頼元、発注なら実施する取引先)下書き・公開中の作業のうち、同じ向きの下書き・公開中の契約のどの項目にもリンクされていないものを返す。台帳を作るときの漏れの確認に使う。`works.work.read` も要る。
+
+## 請求で追跡する項目
+
+入金の確認や会計への連携のように、月の請求ごとに付けて追う値は、契約の `billingTagKeyIds` で宣言し、`setBillingTagValues` で付ける。請求書に入った月も付けられる。手順と例は [tags.md](tags.md)。
