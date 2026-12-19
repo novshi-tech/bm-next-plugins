@@ -1992,6 +1992,7 @@ paymentTerms: PaymentTerms!
 invoiceSeparately: Boolean!
 items: [ContractItem!]!
 partner: Partner
+billings: [Billing!]!
 ```
 
 ## type ContractItem
@@ -3619,6 +3620,7 @@ targetType: WorkFileTargetType!
 partnerId: String
 workId: String
 executionScheduleId: String
+contractId: String
 sharing: WorkFileSharing!
 relatedAt: DateTime!
 fromOrigin: Boolean!
@@ -4863,6 +4865,7 @@ targetType: WorkFileTargetType!
 partnerId: String
 workId: String
 executionScheduleId: String
+contractId: String
 ```
 
 ## input WorkFilterConditionsInput
@@ -5532,6 +5535,7 @@ SHARED_WITH_PARTNERS
 PARTNER
 WORK
 EXECUTION
+CONTRACT
 ```
 
 ## enum WorkPartnerSlot

@@ -3,7 +3,8 @@
 取引先との契約(何を・いくらで・いつ請求するか)を台帳に置き、発生月ごとの請求を読む。受注(`SALES`、顧客に請求する)と発注(`PURCHASE`、協力会社から請求される)を同じ形で持つ。
 
 - 読むには `works.contract.read`、作る・直すには `works.contract.write` のスコープが要る。金額が入るので、現場スタッフ(Field Worker)のロールには付かない。組み込みのオーナーには付く。
-- 台帳、台帳から組み立てた月の請求、その月の調整、請求書(受注)の発行・出し直し・取り消しと番号・ファイル、請求書の記録の検索とまとめての取り出しがある。発注の契約で受け取った請求書の記録、会計ソフトへの書き出し、入金の管理はまだない。
+- 台帳、台帳から組み立てた月の請求、その月の調整、請求書(受注)の発行・出し直し・取り消しと番号・ファイル、請求書の記録の検索とまとめての取り出し、契約に関連づける見積書・契約書がある。
+- 作業アプリの画面(メニューの「契約」)では、月の請求・契約台帳・契約の詳細を見て、発生する月・期間・支払条件・請求項目・状態を少し直せる。明細を一から組み立てる・請求書を発行する・調整を置くのは Claude が API で行う。発注の契約で受け取った請求書の記録、会計ソフトへの書き出し、入金の管理はまだない。
 
 ## 契約
 
@@ -42,6 +43,17 @@ mutation { updateContractStatus(input: { id: "...", status: PUBLISHED }) { contr
 - 向き(`direction`)と、単発・定期の切り替え(`frequency`)は下書きのうちだけ変えられる。
 - 入力の誤りは `extensions.code` が `INVALID_CONTRACT` のエラーで、メッセージにどの項目が悪いかが入る。
 
+### 見積書・契約書(見積から受注まで)
+
+見積書・契約書・注文書は、作業のファイル([work-files.md](work-files.md))として契約に関連づける(`targetType: CONTRACT`)。見積の段階から契約を作っておき、受注したら公開する。
+
+1. 見積を出すとき: 契約を**下書き**で作り(`createContract`。取引先・品名・数量・単価・支払条件を見積の内容で入れる)、見積書をその契約に関連づけて上げる(`uploadWorkFile(input: { ..., relations: [{ targetType: CONTRACT, contractId: "..." }] })`)。下書きの契約は請求を作らない。見積中・提出済み・失注のような進み具合を入れる項目はまだない(契約のタグで表す予定)ので、下書きの契約がどの段階かはユーザーに確かめる。
+2. 受注したら: 見積の内容から変わったところを `updateContract` で直し、契約書・注文書も同じ契約に関連づける。作業(スポットを含む)を作り、請求項目の `workIds` にリンクしてから、契約を公開する(`updateContractStatus(PUBLISHED)`)。スポットの作業にも同じ見積書を関連づけてよい(現場で見られる)。
+3. 失注したら: 契約は下書きのままか、アーカイブする(見積書は契約に残る)。
+
+- 契約の見積書を引く: `workFiles(target: { targetType: CONTRACT, contractId: "..." }) { id fileName description uploadedAt contentUrl }`。契約への関連づけと契約で引くには、ファイルのスコープに加えて `works.contract.read` が要る。
+- 前は見積書を取引先(`targetType: PARTNER`)に関連づけていた。取引先に関連づけてある見積書はそのまま読める。「○○さんのスポット、受注した」と言われて契約がまだないときは、取引先の見積書(`workFiles(target: { targetType: PARTNER, partnerId })`)を探し、どれかをユーザーに確かめてから、契約を作って同じファイルを契約に関連づける(`relateWorkFile`)。
+
 ### 単発の契約
 
 1 回だけの請求(臨時の床洗浄など)は `frequency: ONCE` の契約にする。発生日の扱いはスポットの作業と同じ。
@@ -65,9 +77,10 @@ billings(month: { year: 2026, month: 12 }, direction: SALES) {
     lines { itemId name quantity unit unitAmount amount taxCategory note }
     executions { workId executionScheduleId date } } }
 billing(id: "2026-12-<契約 ID>") { ... }
+contract(id: "...") { billings { id yearMonth { year month } total skipped invoice { number version } } }
 ```
 
-- 請求の ID は `{yyyy-MM}-{契約 ID}`。
+- 請求の ID は `{yyyy-MM}-{契約 ID}`。1 つの契約の月ごとの請求は `contract { billings }` で、作られている請求月の分が発生月の新しい順に出る。
 - 対象期間は締め日で決まる(20 日締めの 12 月なら 11/21〜12/20)。支払期日は締め日の月から `paymentMonthOffset` か月あとの `paymentDay`。
 - `executions` は、リンクした作業の、対象期間に入る実施予定(日付の決まらない月次の予定は発生月のもの)。請求の根拠を見せるのに使う。作業の実施月がなければ作る。
 - 金額は明細ごとに `数量 × 単価` を円に切り捨て、消費税は税率区分ごとに合計してから 1 回だけ切り捨てる。まとめる候補(`BillingGroup`)の税は、まとめた明細の合計から計算し直す。

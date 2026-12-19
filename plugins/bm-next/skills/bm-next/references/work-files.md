@@ -1,6 +1,6 @@
 # 作業のファイル
 
-見積書・作業報告の写真・図面・契約書などを、ビルメンNEXT の**取引先・作業・作業実施**に関連づけて置く。置いたファイルは画面の取引先・作業台帳・実施予定の詳細に出て、名前と説明で探せる。社外には期限付きのリンクで渡せる。各フィールドの型は [schema.md](schema.md) の `## mutation uploadWorkFile`、`## type WorkFile`、`## input WorkFileTargetInput` などを見る。
+見積書・作業報告の写真・図面・契約書などを、ビルメンNEXT の**取引先・作業・作業実施・契約**に関連づけて置く。置いたファイルは画面の取引先・作業台帳・実施予定・契約の詳細に出て、名前と説明で探せる。社外には期限付きのリンクで渡せる。各フィールドの型は [schema.md](schema.md) の `## mutation uploadWorkFile`、`## type WorkFile`、`## input WorkFileTargetInput` などを見る。
 
 LINE で送る添付は、これとは別の共有ファイル([shared-files.md](shared-files.md))を使う。仕事の記録として残すものは作業のファイルに置く。
 
@@ -10,21 +10,25 @@ LINE で送る添付は、これとは別の共有ファイル([shared-files.md]
 |---|---|
 | 読む(`workFiles`、`workFile`、`links`、`contentUrl`) | `works.file.read` |
 | 上げる・直す・関連づける・外す・消す・リンクの発行と取り消し | `works.file.write`(リンクは社外公開になる) |
+| 契約(`CONTRACT`)に関連づける・外す・契約で引く | 上に加えて `works.contract.read`(ないと `AUTH_NOT_AUTHORIZED`) |
 
-組み込みのオーナーのロールには両方入っている。
+組み込みのオーナーのロールには全部入っている。
 
 ## 関連づける先
 
-`WorkFileTargetInput { targetType, partnerId, workId, executionScheduleId }`
+`WorkFileTargetInput { targetType, partnerId, workId, executionScheduleId, contractId }`
 
 | `targetType` | 渡す ID | 使いどころ |
 |---|---|---|
-| `PARTNER` | `partnerId` | 取引先の契約書・見積書(作業がまだ無いときも) |
+| `PARTNER` | `partnerId` | 取引先全体の取り決め・案内など、どの契約にも入らないもの |
+| `CONTRACT` | `contractId` | 見積書・契約書・注文書。見積の段階では下書きの契約を作って関連づける([contracts.md](contracts.md) の「見積書・契約書」) |
 | `WORK` | `workId` | 作業の仕様書・図面・定期の見積 |
 | `EXECUTION` | `workId` と `executionScheduleId` | その日の作業報告の写真・報告書 |
 
 - 作業実施の ID は実施予定の `id`(定期は `作業の ID-日付` の形、スポットは `作業の ID-実施日の id` の形で日付を動かしても変わらない)。`workId` と食い違うと `INVALID_TARGET`
-- 1 つのファイルを複数の先に関連づけてよい(取引先と作業の両方など)。関連づけを外してもファイルは残る
+- 1 つのファイルを複数の先に関連づけてよい(契約と作業の両方など)。関連づけを外してもファイルは残る
+- 契約への関連づけは組織の中だけ(取引先と共有にはできない。`INVALID_TARGET`)
+- 前は見積書を取引先(`PARTNER`)に関連づけていた。取引先に関連づけてある見積書はそのまま読める。受注した契約に写すときは、同じファイルを契約にも関連づける(`relateWorkFile`)
 
 ## 上げる
 
@@ -75,7 +79,7 @@ rm /tmp/upload-vars.json
 
 `setWorkFileSharing(input: { fileId, target, sharing: SHARED_WITH_PARTNERS })` → `{ result file { id } }`
 
-- `target` は作業(`WORK`)か作業実施(`EXECUTION`)。取引先(`PARTNER`)への関連づけは共有にできない(`INVALID_TARGET`)。関連づいていなければ、関連づけてから共有にする
+- `target` は作業(`WORK`)か作業実施(`EXECUTION`)。取引先(`PARTNER`)・契約(`CONTRACT`)への関連づけは共有にできない(`INVALID_TARGET`)。関連づいていなければ、関連づけてから共有にする
 - 届く先は、その作業でつながった相手すべて(作業の共有先と、受け取った作業の送り元)。作業実施は、相手の側の同じ日の実施に関連づいて届く。届くまで数秒〜数十秒かかる
 - 上げると同時に共有にするなら `uploadWorkFile` の `shareWithPartners: true`(作業・作業実施への関連づけだけが共有になる)
 - 届いたファイルは相手の組織のもの。`sharing: INTERNAL` に戻したり、関連づけを外したり、ファイルを消したりしても、相手には残り「送り元が取り下げた」と出る。**共有にする前に、ファイルと届く先(どの作業か)をユーザーに確認する**
