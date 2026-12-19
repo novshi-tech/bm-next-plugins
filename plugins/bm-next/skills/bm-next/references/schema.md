@@ -346,6 +346,38 @@ worksWithoutContract(direction: ContractDirection!): [Work!]!
 
 必要な権限: 組織に所属していること、スコープ `works.contract.read`、スコープ `works.work.read`
 
+## query invoices
+
+```graphql
+invoices(issuedFrom: LocalDate issuedTo: LocalDate partnerId: String direction: ContractDirection minTotal: Long maxTotal: Long states: [InvoiceState!] number: String from: String limit: Int): QueryResultOfInvoice!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query invoice
+
+```graphql
+invoice(id: String!): Invoice
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query nextInvoiceNumber
+
+```graphql
+nextInvoiceNumber: NextInvoiceNumber!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
+## query billingAdjustment
+
+```graphql
+billingAdjustment(contractId: String! month: YearMonthInput!): BillingAdjustment
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
 ## query myExecutionSchedules
 
 ```graphql
@@ -988,6 +1020,46 @@ scheduleSpotContract(input: ScheduleSpotContractInput!): ContractPayload!
 
 ```graphql
 createBillingMonth(input: CreateBillingMonthInput!): CreateBillingMonthPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation setBillingAdjustment
+
+```graphql
+setBillingAdjustment(input: SetBillingAdjustmentInput!): BillingAdjustmentPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation deleteBillingAdjustment
+
+```graphql
+deleteBillingAdjustment(input: DeleteBillingAdjustmentInput!): BillingAdjustmentPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation issueInvoice
+
+```graphql
+issueInvoice(input: IssueInvoiceInput!): InvoicePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation reissueInvoice
+
+```graphql
+reissueInvoice(input: ReissueInvoiceInput!): InvoicePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
+## mutation cancelInvoice
+
+```graphql
+cancelInvoice(input: CancelInvoiceInput!): InvoicePayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.contract.write`
@@ -1766,6 +1838,9 @@ lines: [BillingLine!]!
 taxTotals: [BillingTaxTotal!]!
 executions: [BillingExecution!]!
 taxRounding: TaxRounding!
+adjustment: BillingAdjustmentChanges
+skipped: Boolean!
+invoice: BillingInvoiceRef
 net: Long!
 tax: Long!
 total: Long!
@@ -1777,6 +1852,35 @@ total: Long!
 id: String!
 organizationId: String!
 stripeCustomerId: String!
+```
+
+## type BillingAdjustment
+
+```graphql
+id: String!
+contractId: String!
+yearMonth: YearMonth!
+skipped: Boolean!
+itemOverrides: [BillingItemOverride!]!
+addedItems: [ContractItem!]!
+removedItemIds: [String!]!
+updatedAt: DateTime
+```
+
+## type BillingAdjustmentChanges
+
+```graphql
+skipped: Boolean!
+itemOverrides: [BillingItemOverride!]!
+addedItems: [ContractItem!]!
+removedItemIds: [String!]!
+```
+
+## type BillingAdjustmentPayload
+
+```graphql
+adjustment: BillingAdjustment
+billing: Billing
 ```
 
 ## type BillingExecution
@@ -1797,10 +1901,29 @@ closingDate: LocalDate!
 dueDate: LocalDate!
 billings: [Billing!]!
 taxTotals: [BillingTaxTotal!]!
+invoice: BillingInvoiceRef
 net: Long!
 tax: Long!
 total: Long!
 partner: Partner
+```
+
+## type BillingInvoiceRef
+
+```graphql
+invoiceId: String!
+number: String!
+version: Int!
+state: InvoiceState!
+```
+
+## type BillingItemOverride
+
+```graphql
+itemId: String!
+quantity: Decimal
+unitAmount: Long
+note: String
 ```
 
 ## type BillingLine
@@ -1814,6 +1937,7 @@ unitAmount: Long!
 amount: Long!
 taxCategory: TaxCategory!
 workIds: [String!]!
+note: String
 ```
 
 ## type BillingMonth
@@ -2286,6 +2410,76 @@ challengeId: UUID!  # Unique identifier for the passkey sign-in challenge
 assertionOptions: String!  # JSON-serialized WebAuthn assertion options for the client
 ```
 
+## type Invoice
+
+```graphql
+id: String!
+partnerId: String!
+direction: ContractDirection!
+version: Int!
+state: InvoiceState!
+number: String!
+sequence: Int!
+issuedOn: LocalDate!
+closingDate: LocalDate!
+dueDate: LocalDate!
+billings: [InvoiceBilling!]!
+taxTotals: [BillingTaxTotal!]!
+taxRounding: TaxRounding!
+net: Long!
+tax: Long!
+total: Long!
+file: InvoiceFile
+recordedAt: DateTime!
+history: [InvoiceRevision!]!
+partner: Partner
+```
+
+## type InvoiceBilling
+
+```graphql
+billingId: String!
+contractId: String!
+contractName: String!
+yearMonth: YearMonth!
+periodFrom: LocalDate!
+periodTo: LocalDate!
+lines: [BillingLine!]!
+executionScheduleIds: [String!]!
+net: Long!
+```
+
+## type InvoiceFile
+
+```graphql
+fileName: String!
+contentType: String!
+size: Long!
+contentUrl: String
+```
+
+## type InvoicePayload
+
+```graphql
+invoice: Invoice!
+```
+
+## type InvoiceRevision
+
+```graphql
+version: Int!
+state: InvoiceState!
+number: String!
+issuedOn: LocalDate!
+closingDate: LocalDate!
+dueDate: LocalDate!
+billings: [InvoiceBilling!]!
+taxTotals: [BillingTaxTotal!]!
+total: Long!
+file: InvoiceFile
+recordedAt: DateTime!
+```
+
 ## type IssueLineLinkCodePayload
 
 ```graphql
@@ -2617,6 +2811,13 @@ id: UUID!  # Unique identifier for the passkey request
 credentialCreateOptions: String!  # JSON-serialized WebAuthn credential creation options
 ```
 
+## type NextInvoiceNumber
+
+```graphql
+sequence: Int!
+number: String!
+```
+
 ## type NotificationTemplate
 
 ```graphql
@@ -2854,6 +3055,13 @@ continuationToken: String
 
 ```graphql
 results: [Facility!]!
+continuationToken: String
+```
+
+## type QueryResultOfInvoice
+
+```graphql
+results: [Invoice!]!
 continuationToken: String
 ```
 
@@ -3629,6 +3837,15 @@ memberId: String!
 roleId: String!
 ```
 
+## input BillingItemOverrideInput
+
+```graphql
+itemId: String!
+quantity: Decimal
+unitAmount: Long
+note: String
+```
+
 ## input ByYearsConstraintInput
 
 ```graphql
@@ -3640,6 +3857,12 @@ startYear: Int!
 
 ```graphql
 id: String!
+```
+
+## input CancelInvoiceInput
+
+```graphql
+invoiceId: String!
 ```
 
 ## input CheckoutSessionInput
@@ -3908,6 +4131,13 @@ effectiveUntil: LocalDate
 id: String!
 ```
 
+## input DeleteBillingAdjustmentInput
+
+```graphql
+contractId: String!
+month: YearMonthInput!
+```
+
 ## input DeleteExecutionMonthInput
 
 ```graphql
@@ -3981,6 +4211,24 @@ force: Boolean!
 
 ```graphql
 partnerId: String!
+```
+
+## input InvoiceFileInput
+
+```graphql
+fileBase64: String!
+fileName: String!
+contentType: String
+```
+
+## input IssueInvoiceInput
+
+```graphql
+billingIds: [String!]!
+number: String
+issuedOn: LocalDate
+dueDate: LocalDate
+file: InvoiceFileInput
 ```
 
 ## input IssueLineLinkCodeInput
@@ -4101,6 +4349,16 @@ organizationId: String!
 redirectUris: [String!]!
 ```
 
+## input ReissueInvoiceInput
+
+```graphql
+invoiceId: String!
+issuedOn: LocalDate
+dueDate: LocalDate
+file: InvoiceFileInput
+recalculate: Boolean
+```
+
 ## input RelateWorkFileInput
 
 ```graphql
@@ -4199,6 +4457,17 @@ occurrences: [SpotOccurrenceInput!]!
 ```graphql
 workId: String!
 occurrences: [SpotOccurrenceInput!]!
+```
+
+## input SetBillingAdjustmentInput
+
+```graphql
+contractId: String!
+month: YearMonthInput!
+skipped: Boolean
+itemOverrides: [BillingItemOverrideInput!]
+addedItems: [ContractItemInput!]
+removedItemIds: [String!]
 ```
 
 ## input SetWorkClientPartnerInput
@@ -4878,6 +5147,13 @@ SUCCESS
 IDENTIFIER_NOT_FOUND
 NO_MEMBER_IN_SESSION
 IDENTIFIER_USED_BY_ANOTHER_MEMBER
+```
+
+## enum InvoiceState
+
+```graphql
+ISSUED
+CANCELLED
 ```
 
 ## enum IssueLineLinkCodeResult

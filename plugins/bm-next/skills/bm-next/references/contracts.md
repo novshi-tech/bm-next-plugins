@@ -3,7 +3,7 @@
 取引先との契約(何を・いくらで・いつ請求するか)を台帳に置き、発生月ごとの請求を読む。受注(`SALES`、顧客に請求する)と発注(`PURCHASE`、協力会社から請求される)を同じ形で持つ。
 
 - 読むには `works.contract.read`、作る・直すには `works.contract.write` のスコープが要る。金額が入るので、現場スタッフ(Field Worker)のロールには付かない。組み込みのオーナーには付く。
-- 今は台帳と、台帳から組み立てた月の請求を読むところまで。月ごとの金額の調整、請求書の発行・番号・PDF、会計ソフトへの書き出しはまだない。
+- 台帳、台帳から組み立てた月の請求、その月の調整、請求書(受注)の発行・出し直し・取り消しと番号・ファイル、請求書の記録の検索とまとめての取り出しがある。発注の契約で受け取った請求書の記録、会計ソフトへの書き出し、入金の管理はまだない。
 
 ## 契約
 
@@ -17,7 +17,7 @@ contract(id: "...") { id name partnerId direction status frequency
 ```
 
 - `contracts` は `statuses` を省くと下書きと公開中、`frequencies` を省くと全部の頻度を返す(作業の `works` と違い、単発も入る)。名前順。
-- 状態は作業と同じ(`DRAFT` → `PUBLISHED` → `ARCHIVED`、アーカイブから公開に戻せる)。**請求ができるのは公開中の契約だけ。** アーカイブすると、その契約の月の請求は全部消える(過去の月も)。
+- 状態は作業と同じ(`DRAFT` → `PUBLISHED` → `ARCHIVED`、アーカイブから公開に戻せる)。**請求ができるのは公開中の契約だけ。** アーカイブすると、その契約の、まだ請求書に入っていない月の請求は消える(過去の月も)。請求書に入った月の請求は、発行した時点のまま残る。
 - 頻度(発生月)は `MONTHLY`(毎月。`months` を渡すとその月だけ)、`YEARLY`(`months` が必須)、`ONCE`(単発)。`DAILY` は使えない。`scheduleConstraint` の日・曜日・時間帯・祝日の指定は使えない(渡すとエラー)。期間(`startDate` / `endDate`)、臨時に休む期間(月の全部を覆う期間の月だけ請求しない)、何年おき(`byYears`)は作業と同じ。
 - 支払条件 `paymentTerms { closingDay paymentMonthOffset paymentDay }`。`-1` が月末。20 日締め翌月末払いは `{ closingDay: 20, paymentMonthOffset: 1, paymentDay: -1 }`。省くと月末締め翌月末払い。日が月の日数より大きいと月末に寄せる(31 日締めの 2 月は 2 月末)。
 - 請求項目 `items`: 品名・数量(小数 3 桁まで)・単位・単価(税抜、円の整数)・税率区分(`STANDARD10`、`REDUCED8`、`NON_TAXABLE`。省くと `STANDARD10`)・適用期間(`fromMonth` / `toMonth`、発生月で含む。省くと契約の期間ずっと)・リンクする作業(`workIds`)。
@@ -59,10 +59,10 @@ mutation { updateContractStatus(input: { id: "...", status: PUBLISHED }) { contr
 
 ```graphql
 billings(month: { year: 2026, month: 12 }, direction: SALES) {
-  partner { id name } closingDate dueDate net tax total
+  partner { id name } closingDate dueDate net tax total invoice { invoiceId number version }
   taxTotals { taxCategory ratePercent net tax }
-  billings { id contractName periodFrom periodTo
-    lines { name quantity unit unitAmount amount taxCategory }
+  billings { id contractName periodFrom periodTo skipped invoice { invoiceId number version }
+    lines { itemId name quantity unit unitAmount amount taxCategory note }
     executions { workId executionScheduleId date } } }
 billing(id: "2026-12-<契約 ID>") { ... }
 ```
@@ -71,7 +71,104 @@ billing(id: "2026-12-<契約 ID>") { ... }
 - 対象期間は締め日で決まる(20 日締めの 12 月なら 11/21〜12/20)。支払期日は締め日の月から `paymentMonthOffset` か月あとの `paymentDay`。
 - `executions` は、リンクした作業の、対象期間に入る実施予定(日付の決まらない月次の予定は発生月のもの)。請求の根拠を見せるのに使う。作業の実施月がなければ作る。
 - 金額は明細ごとに `数量 × 単価` を円に切り捨て、消費税は税率区分ごとに合計してから 1 回だけ切り捨てる。まとめる候補(`BillingGroup`)の税は、まとめた明細の合計から計算し直す。
-- 契約や作業を直すと、請求は自動で組み立て直される(少し遅れる)。
+- 契約や作業を直すと、まだ請求書に入っていない月の請求は自動で組み立て直される(少し遅れる)。**請求書に入った月の請求は、発行した時点の明細と金額のまま変わらない。**
+- `invoice { invoiceId number version state }` がある請求は請求書に入っている。束は、発行済みなら請求書ごと(`invoice` が付く)、まだなら 1 枚にまとめる候補ごとに返る。
+- `skipped: true` の請求は、その月の調整で見送ったもの。明細が空で、1 つずつ別の束になり、請求書にまとめられない。
+
+## その月の調整
+
+その月だけ金額を変えるときは、契約を直さずに調整を置く。契約 × 発生月ごとに 1 つ。
+
+```graphql
+mutation { setBillingAdjustment(input: {
+  contractId: "...", month: { year: 2026, month: 12 },
+  itemOverrides: [{ itemId: "<契約の項目の id>", unitAmount: 70000, note: "年末の休みの分を引く" }],
+  addedItems: [{ name: "臨時の床洗浄", quantity: 1, unit: "式", unitAmount: 20000 }],
+  removedItemIds: ["<契約の項目の id>"] }) {
+  adjustment { id } billing { id total lines { itemId name quantity unitAmount amount note } } } }
+mutation { deleteBillingAdjustment(input: { contractId: "...", month: { year: 2026, month: 12 } }) { billing { id total } } }
+billingAdjustment(contractId: "...", month: { year: 2026, month: 12 }) { skipped itemOverrides { itemId quantity unitAmount note } addedItems { id name quantity unit unitAmount taxCategory } removedItemIds updatedAt }
+```
+
+- **`setBillingAdjustment` は渡した中身で丸ごと置き換わる。** 省いた項目は空になる。足すときは先に `billingAdjustment` を読み、今の中身に加えて渡す。その月だけの明細(`addedItems`)を直すときは今の `id` を付ける。
+- `itemOverrides` は、その月に請求する契約の項目の数量(`quantity`)か単価(`unitAmount`)を上書きする。変えないほうは省く。`note` は社内のメモで、請求の明細の `note` に出る。
+- `addedItems` は契約の請求項目と同じ形だが、適用期間(`fromMonth` / `toMonth`)と作業へのリンク(`workIds`)は渡せない。
+- `removedItemIds` の項目はその月は請求しない(その項目にリンクした作業の実施も、その月の請求の `executions` から外れる)。
+- `skipped: true` で、その月の請求を見送る。
+- 契約がその月に発生しないとき(期間の外、発生月でない)は `INVALID_CONTRACT`。
+- まだ請求書に入っていない月なら、結果の `billing` が調整をあてた請求になる。**請求書に入った月は、調整を直しても請求は変わらない**(`billing` は発行した時点のまま)。請求書に写すには、出し直しで `recalculate: true` にする。
+
+## 請求書(受注)
+
+請求書は、同じ取引先の受注の請求(契約 × 発生月)を 1 つ以上まとめて発行する。発行した時点の明細・金額・消費税が写って固まり、版つきで残る。帳票(PDF など)は Claude がその会社の書式で作り、発行の操作で一緒に渡す。
+
+### 発行の流れ
+
+1. 請求を読む: `billings(month:, direction: SALES)` で、`invoice` のない束(1 枚にまとめる候補)を見る。直すところがあれば、その月の調整を置いて読み直す。何か月分かをまとめるときは、それぞれの月の請求を集める。
+2. 番号を見る: `nextInvoiceNumber { sequence number }`。`sequence` が次の連番。番号の書式(`2026-0042` のような接頭辞や年度)は請求書を作る側で決める。読んだだけでは採らない。
+3. 帳票を作る: 明細・合計・税率ごとの消費税(`taxTotals`)・支払期日・番号で、その会社の書式の請求書を作る。**消費税は、まとめる請求の明細を税率ごとに合計してから 1 回だけ切り捨てる**(束の `taxTotals` がその値。違う束や別の月を合わせるときは、明細を合計し直す)。
+4. 人に確かめてもらう: 宛先・明細・金額・番号・発行日・支払期日を見せる。
+5. 発行でファイルと一緒に記録する:
+
+```graphql
+mutation($i: IssueInvoiceInput!) { issueInvoice(input: $i) {
+  invoice { id number version state total taxTotals { taxCategory ratePercent net tax } file { fileName size } } } }
+```
+
+```json
+{ "i": { "billingIds": ["2026-12-<契約 ID>", "2026-12-<契約 ID>"], "number": "2026-0042",
+         "issuedOn": "2026-12-25", "file": { "fileBase64": "...", "fileName": "請求書_2026-0042.pdf" } } }
+```
+
+- `billingIds` は同じ取引先の受注の請求で、まだ請求書に入っていない・見送っていないもの。違う取引先、発注、発行済み、見送り、知らない ID は `INVALID_INVOICE`。**発行済みの請求は二重に発行できない**(メッセージにどの請求書に入っているかが出る)。
+- `number` を省くと、次の連番(`nextInvoiceNumber` の `number`)がそのまま番号になる。**`DUPLICATE_INVOICE_NUMBER` が返ったら、その間に同じ番号で発行されている。** もう一度 `nextInvoiceNumber` を読み、番号を直して帳票を作り直してから発行する。
+- 同じ組織の発行は 1 つずつ通る。**`INVOICE_NUMBERING_CONFLICT` が返ったら、ほかの発行と重なっていて、何も書かれていない。** 少し待って `nextInvoiceNumber` を読み直し、番号が変わっていたら帳票を作り直してから発行し直す(黙って別の番号で出し直さない)。
+- `issuedOn` を省くと今日。`dueDate` を省くと、まとめた請求の中でいちばん遅い支払期日。請求書の締め日は、まとめた請求の中でいちばん遅い締め日。
+- `file` は 10MB まで(base64、data URL も可)。HTML・SVG・スクリプトは受け付けない。紙で作ったときは省いてよい。base64 は大きいので、作業のファイルと同じく変数のファイル(`--vars @file`)で渡す([work-files.md](work-files.md) の「上げる」)。
+- 発行すると、まとめた請求に `invoice` が付き、明細と金額が固まる。契約を直してもアーカイブしても変わらない。
+
+### 出し直す・取り消す
+
+```graphql
+mutation { reissueInvoice(input: { invoiceId: "...", file: { fileBase64: "...", fileName: "請求書_2026-0042.pdf" } }) { invoice { id version } } }
+mutation { reissueInvoice(input: { invoiceId: "...", recalculate: true, issuedOn: "2026-12-26" }) { invoice { id version total } } }
+mutation { cancelInvoice(input: { invoiceId: "..." }) { invoice { id version state } } }
+```
+
+- 出し直すと版(`version`)が上がり、前の版は `history` に残る。渡した `issuedOn`・`dueDate`・`file` だけが変わる。番号とまとめた請求は変わらない。あとからファイルを付けるのも出し直しで行う。
+- `recalculate: true` で、まとめた請求の明細と金額を、今の契約とその月の調整から写し直す(金額を直すときは、先に調整を置いてから)。契約がその月に請求しなくなっていると(アーカイブした、期間の外)`INVALID_INVOICE`。そのときは `recalculate` なしで出し直すか、取り消す。
+- 取り消すと、取り消しの版として残る(記録は消えない。消す操作はない)。まとめていた請求は `invoice` が外れて、また発行できるようになり、今の契約と調整で組み立て直される(アーカイブした契約の月は消える)。取り消した請求書は出し直せない。
+- 発行が途中で止まって(障害)、まとめた請求の一部に `invoice` が付いていないときは、`recalculate: true` で出し直してそろえるか、取り消す。`recalculate` なしの出し直しは、メッセージでそれを案内して何も書かない。
+- まとめる請求の組み合わせを変えるときは、取り消してから発行し直す。取り消した番号は使えないので、新しい番号で発行する。
+- **出し直し・取り消しは、取引先に渡した請求書を変えることになる。実行する前に、対象の請求書と変える内容をユーザーに確かめる。**
+
+## 請求書を探す
+
+```graphql
+invoices(issuedFrom: "2026-04-01", issuedTo: "2027-03-31", partnerId: "...", minTotal: 100000, maxTotal: 500000, states: [ISSUED], number: "2026-0042", from: $from, limit: 50) {
+  results { id number version state issuedOn closingDate dueDate net tax total partner { id name }
+    billings { billingId contractName yearMonth periodFrom periodTo lines { name quantity unit unitAmount amount taxCategory note } executionScheduleIds }
+    taxTotals { taxCategory ratePercent net tax } file { fileName contentType size contentUrl }
+    history { version state issuedOn total recordedAt file { fileName contentUrl } } }
+  continuationToken }
+invoice(id: "...") { ... }
+```
+
+- 発行日(`issuedFrom` / `issuedTo`、両端を含む)・取引先・税込の合計(`minTotal` / `maxTotal`、両端を含む)・状態・番号(完全一致)・向きで絞る。どれも省ける。`states` を省くと発行済みと取り消しの両方。発行日の新しい順。全部取るときは `bm_next_all.py`。
+- `file { contentUrl }` は 10 分で切れる署名付き URL。社外に渡すものではない。前の版のファイルも `history { file { contentUrl } }` で取れる。
+
+## 請求書の控えをまとめて取り出す
+
+電子帳簿保存法の保存や、手元に控えを残すために、期間の請求書の記録とファイルを ZIP でまとめて取り出す。GraphQL ではなく REST。
+
+```sh
+GW=${CLAUDE_SKILL_DIR}/scripts/gw_request.py
+python3 $GW GET bm-next /api/works/invoices/archive -q from=2026-04-01 -q to=2027-03-31 -o 請求書_2026年度.zip
+```
+
+- `from` / `to` は発行日(`yyyy-MM-dd`、両端を含む)。**1 回で 366 日まで。** 何年分も残すときは 1 年ずつ取る。`direction=sales` / `purchase` で向きを絞れる(省くと両方)。
+- ZIP の中身: `invoices.csv`(UTF-8・BOM つき。版ごとに 1 行で、番号・版・状態・取引先・発行日・締め日・支払期日・税抜・消費税・合計・記録日時・ZIP の中のファイルの場所)、`invoices.json`(明細・税率ごとの合計・履歴を含む記録の全体)、`files/`(各版のファイル。`{番号}_v{版}_{ファイル名}`)。
+- 取り消した請求書と、出し直す前の版も入る。訂正と削除の扱いは会社の事務処理規程で決める(版が残る作りはその運用に合う)。
 
 ## 契約のない作業
 
