@@ -410,6 +410,30 @@ savedWorkFilters(target: SavedWorkFilterTarget!): [SavedWorkFilter!]!
 
 必要な権限: 要認証、組織に所属していること
 
+## query savedWorkFilterCounts
+
+```graphql
+savedWorkFilterCounts(month: YearMonthInput! target: SavedWorkFilterTarget): [SavedWorkFilterCount!]!
+```
+
+必要な権限: 要認証、組織に所属していること
+
+## query savedWorkFilterExecutionSchedules
+
+```graphql
+savedWorkFilterExecutionSchedules(id: String! month: YearMonthInput! workName: String limit: Int): [ExecutionSchedule!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.schedule.read`
+
+## query savedWorkFilterBillings
+
+```graphql
+savedWorkFilterBillings(id: String! month: YearMonthInput! limit: Int): [Billing!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.read`
+
 ## query workActivities
 
 ```graphql
@@ -3325,10 +3349,18 @@ id: String!
 target: SavedWorkFilterTarget!
 name: String!
 conditions: WorkFilterConditions!
+display: WorkViewDisplay!
 createdAt: DateTime!
 updatedAt: DateTime!
 status: GenericEntityStatus!
 reportTemplate: ScheduleReportTemplate
+```
+
+## type SavedWorkFilterCount
+
+```graphql
+savedWorkFilter: SavedWorkFilter!
+count: Int!
 ```
 
 ## type SavedWorkFilterPayload
@@ -3786,6 +3818,10 @@ workName: String
 tagValues: [WorkTagValue!]!
 isFulfilled: Boolean
 statuses: [GenericEntityStatus!]!
+derivedTagValues: [WorkTagValue!]!
+isInvoiced: Boolean
+direction: ContractDirection
+months: Int!
 ```
 
 ## type WorkOrigin
@@ -3895,6 +3931,21 @@ workTagKey: WorkTagKey!
 ```graphql
 tagKeyId: String!
 value: String!
+```
+
+## type WorkViewDisplay
+
+```graphql
+itemKeys: [WorkViewItemKey!]!
+groupByKey: WorkViewItemKey
+```
+
+## type WorkViewItemKey
+
+```graphql
+tagKeyId: String
+system: WorkViewSystemItem
+tagKey: WorkTagKey
 ```
 
 ## type WorkVisit
@@ -4204,6 +4255,7 @@ isInitial: Boolean! = false
 target: SavedWorkFilterTarget!
 name: String!
 conditions: WorkFilterConditionsInput!
+display: WorkViewDisplayInput
 ```
 
 ## input CreateShareLinkInput
@@ -4956,6 +5008,7 @@ isInitial: Boolean
 id: String!
 name: String
 conditions: WorkFilterConditionsInput
+display: WorkViewDisplayInput
 ```
 
 ## input UpdateWorkFileInput
@@ -5089,6 +5142,10 @@ workName: String
 tagValues: [WorkTagValueInput!]
 isFulfilled: Boolean
 statuses: [GenericEntityStatus!]
+derivedTagValues: [WorkTagValueInput!]
+isInvoiced: Boolean
+direction: ContractDirection
+months: Int
 ```
 
 ## input WorkTagValueInput
@@ -5096,6 +5153,20 @@ statuses: [GenericEntityStatus!]
 ```graphql
 tagKeyId: String!
 value: String!
+```
+
+## input WorkViewDisplayInput
+
+```graphql
+itemKeys: [WorkViewItemKeyInput!]
+groupByKey: WorkViewItemKeyInput
+```
+
+## input WorkViewItemKeyInput
+
+```graphql
+tagKeyId: String
+system: WorkViewSystemItem
 ```
 
 ## input WorkerRefInput
@@ -5530,6 +5601,7 @@ INACTIVE
 ```graphql
 EXECUTION_SCHEDULE
 WORK_LEDGER
+BILLING
 ```
 
 ## enum ScheduleFrequency
@@ -5815,6 +5887,13 @@ WITHDRAWN
 ENUM
 TEXT
 LOCATION
+```
+
+## enum WorkViewSystemItem
+
+```graphql
+FULFILLED
+INVOICED
 ```
 
 ## enum WorkerType

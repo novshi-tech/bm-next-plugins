@@ -108,3 +108,68 @@ mutation($input: SetExecutionTagValuesInput!) {
 5. 残りを探す: `billings(month:)` を読み、`tags` の値が `unconfirmed` の請求を並べる。
 
 実施の例:「報告書」(`waiting` 未提出 → `submitted` 提出済み、付ける先 `EXECUTION`)を作業の `executionTagKeyIds` に入れ、報告書が届いた実施に `setExecutionTagValues` で `submitted` を付ける。
+
+## ビュー(実施・請求の一覧を名前で引く)
+
+ビューは保存フィルター(`savedWorkFilter`)に、実施・請求のタグの値の条件・見る期間・一覧に出す項目・分け方を足したもの。画面では月の予定と請求の一覧の上に、名前と数が並ぶ(「報告書待ち 5」「未請求 3」)。人と同じ名前で話すために、Claude もビューを名前で引く。
+
+| 対象 `target` | 一覧 | 読む scope |
+|---|---|---|
+| `EXECUTION_SCHEDULE` | 月の予定(実施) | `works.schedule.read` |
+| `BILLING` | 月の請求 | `works.contract.read` |
+| `WORK_LEDGER` | 作業台帳(ビューの設定はなく、条件だけ) | `works.work.read` |
+
+### 読む
+
+```graphql
+query {
+  savedWorkFilters(target: EXECUTION_SCHEDULE) {
+    id name target
+    conditions { frequencies isFulfilled tagValues { tagKeyId value } derivedTagValues { tagKeyId value } isInvoiced direction months }
+    display { itemKeys { tagKeyId system tagKey { displayName } } groupByKey { tagKeyId system } }
+  }
+}
+```
+
+- 数: `savedWorkFilterCounts(month: { year, month }, target: EXECUTION_SCHEDULE)` → `[{ savedWorkFilter { id name } count }]`。`target` を省くと、読める対象(予定・請求)のビューを全部返す。
+- 当てはまる実施: `savedWorkFilterExecutionSchedules(id, month, workName, limit)`。期間の月の実施を、月・日付・作業名の順に返す(`tags` も読める)。
+- 当てはまる請求: `savedWorkFilterBillings(id, month, limit)`。
+- `limit` は既定 500、1000 まで。数より少なく返ったら `limit` を上げるか、期間を短くする。
+- 「報告書待ちを見せて」のように名前で言われたら、`savedWorkFilters` で名前から ID を引き、表示中の月(言われなければ今月)で一覧を読む。
+- 一覧と数は月の文書の写しから作るので、値を変えた直後は数秒遅れて変わる。
+
+### 条件と表示
+
+- `derivedTagValues`: 実施(対象が予定)・請求(対象が請求)のタグの値。すべてに当てはまるものだけ。値を付けていない項目は最初の選択肢として当てる。その項目を追跡していない実施・請求は当てはまらない。
+- `months`: 見る期間。表示中の月までの何か月(1〜12、既定 1)。3 なら表示中の月と、その前の 2 か月。
+- `isFulfilled`(予定だけ): 割当が埋まっているか。`isInvoiced`・`direction`(請求だけ): 請求書を発行(発注なら受け取りを記録)したか、受注 `SALES`・発注 `PURCHASE` のどちらか。
+- `frequencies`・`tagValues`(作業のタグ)は作業で絞る。`workName` は保存しない(画面のその場の絞り込み)。
+- `display.itemKeys`: 一覧の 1 行に出す項目。3 つまで、同じものは 1 回。1 つは `tagKeyId`(対象と同じ付ける先のキー)か `system`(予定は `FULFILLED` 割当、請求は `INVOICED` 請求書)のどちらか。
+- `display.groupByKey`: 分け方。項目と同じ形で 1 つ。値ごとに見出しで分かれる。
+- 表示の設定が空で `months` が 1、`derivedTagValues` も空のビューは、画面では今までのフィルターとして(カレンダーのまま)出る。
+
+### 作る・直す
+
+```graphql
+mutation($input: CreateSavedWorkFilterInput!) {
+  createSavedWorkFilter(input: $input) { savedWorkFilter { id name } }
+}
+```
+
+```json
+{"input": {"name": "報告書待ち", "target": "EXECUTION_SCHEDULE",
+  "conditions": {"derivedTagValues": [{"tagKeyId": "報告書のキーの ID", "value": "waiting"}], "months": 3},
+  "display": {"itemKeys": [{"tagKeyId": "報告書のキーの ID"}, {"system": "FULFILLED"}],
+    "groupByKey": {"tagKeyId": "報告書のキーの ID"}}}}
+```
+
+```json
+{"input": {"name": "未請求", "target": "BILLING",
+  "conditions": {"isInvoiced": false, "direction": "SALES", "months": 2},
+  "display": {"itemKeys": [{"system": "INVOICED"}, {"tagKeyId": "入金のキーの ID"}]}}}
+```
+
+- 直すのは `updateSavedWorkFilter(input: { id, name, conditions, display })`。`conditions` を渡すと**条件は丸ごと置き換わる**(省いた `months` は 1 に戻る)。今の条件を読んでから直す。`display` を省くと表示はそのまま。消すのは `deleteSavedWorkFilter(input: { id })`。
+- scope: 作る・直す・消すは `works.saved-filter.write`(対象を問わず)。
+- 名前は対象ごとに 1 つ(`DUPLICATE_SAVED_FILTER_NAME`)。条件の誤りは `INVALID_SAVED_FILTER_CONDITIONS`、表示の誤りは `INVALID_SAVED_FILTER_DISPLAY`。同時に直されて読み直しても重ねられなかったときは `SAVED_FILTER_CONFLICT`(読み直してやり直す)。
+- 導入のときは、その会社で追う項目(報告書・入金など)を聞いてから、最初のビューを作る。作る前に、名前・条件・出す項目をユーザーに見せて確かめる。
