@@ -3,8 +3,8 @@
 取引先との契約(何を・いくらで・いつ請求するか)を台帳に置き、発生月ごとの請求を読む。受注(`SALES`、顧客に請求する)と発注(`PURCHASE`、協力会社から請求される)を同じ形で持つ。
 
 - 読むには `works.contract.read`、作る・直すには `works.contract.write` のスコープが要る。金額が入るので、現場スタッフ(Field Worker)のロールには付かない。組み込みのオーナーには付く。
-- 台帳、台帳から組み立てた月の請求、その月の調整、請求書(受注)の発行・出し直し・取り消しと番号・ファイル、請求書の記録の検索とまとめての取り出し、契約に関連づける見積書・契約書がある。
-- 作業アプリの画面(メニューの「契約」)では、月の請求・契約台帳・契約の詳細を見て、発生する月・期間・支払条件・請求項目・状態を少し直せる。明細を一から組み立てる・請求書を発行する・調整を置くのは Claude が API で行う。発注の契約で受け取った請求書の記録、会計ソフトへの書き出し、入金の管理はまだない。
+- 台帳、台帳から組み立てた月の請求、その月の調整、請求書(受注)の発行・出し直し・取り消しと番号・ファイル、受け取った請求書(発注)の記録、請求書の記録の検索とまとめての取り出し、契約に関連づける見積書・契約書がある。
+- 作業アプリの画面(メニューの「契約」)では、月の請求・契約台帳・契約の詳細を見て、発生する月・期間・支払条件・請求項目・状態を少し直せる。発注の「請求」では、受け取った請求書を記録した束に、受け取った日・書かれた金額と組み立てた金額との差が出る。明細を一から組み立てる・請求書を発行する・受け取った請求書を記録する・調整を置くのは Claude が API で行う。支払の実行・消込、入金の管理、会計ソフトへの書き出しはまだない。
 
 ## 契約
 
@@ -155,11 +155,55 @@ mutation { cancelInvoice(input: { invoiceId: "..." }) { invoice { id version sta
 - まとめる請求の組み合わせを変えるときは、取り消してから発行し直す。取り消した番号は使えないので、新しい番号で発行する。
 - **出し直し・取り消しは、取引先に渡した請求書を変えることになる。実行する前に、対象の請求書と変える内容をユーザーに確かめる。**
 
+## 受け取った請求書(発注)
+
+発注の契約(協力会社に頼んだ仕事)で協力会社から届いた請求書は、同じ請求書の記録(`Invoice`)に「受け取った請求書」として残す。契約から組み立てた明細と金額の写しと、請求書に書かれた金額を並べて持つので、差が記録から分かる。番号は相手の番号で、自組織の連番(`nextInvoiceNumber`)は使わない。
+
+### 記録の流れ
+
+1. 届いた請求書のファイル(メールの添付の PDF、紙の写真など)を読み、取引先・相手の番号・請求書の日付・明細・税率ごとの金額(税抜)と消費税・合計・支払期日を書き出す。
+2. 発注の請求と突き合わせる: `billings(month:, direction: PURCHASE)` で、同じ取引先の `invoice` のない束を見る。何か月分かがまとめて請求されていれば、それぞれの月の請求を集める。請求書の明細がどの請求(契約 × 発生月)にあたるかを決める。
+3. 差をユーザーに見せて確かめる: 束の `taxTotals`(組み立てた金額)と請求書の金額を税率ごとに並べ、差と、その理由の見当(回数の違い、臨時の作業、単価の改定の漏れなど)を見せる。契約やその月の調整の直しが要るなら、記録の前に調整を置いて読み直す(`setBillingAdjustment`)。差があるまま記録してもよい(差は記録に残る)。
+4. 記録する:
+
+```graphql
+mutation($i: RecordReceivedInvoiceInput!) { recordReceivedInvoice(input: $i) {
+  invoice { id number version receivedOn issuedOn total statedTotal difference { net tax total isZero taxTotals { taxCategory net tax } } file { fileName size } } } }
+```
+
+```json
+{ "i": { "billingIds": ["2026-12-<契約 ID>"], "number": "TT-2381", "receivedOn": "2027-01-05", "issuedOn": "2026-12-31",
+         "statedTaxTotals": [{ "taxCategory": "STANDARD10", "net": 31000, "tax": 3100 }],
+         "file": { "fileBase64": "...", "fileName": "請求書_TT-2381.pdf" } } }
+```
+
+- `billingIds` は同じ取引先の発注の請求で、まだ請求書に入っていない・見送っていないもの。受注、記録済み、見送り、知らない ID は `INVALID_INVOICE`。
+- `number` は相手の番号(必須)。**同じ取引先で、取り消していない記録に同じ番号があると `DUPLICATE_INVOICE_NUMBER`**(メッセージに記録の ID が出る)。同じ請求書を二重に記録していないかを確かめる。
+- `statedTaxTotals` は請求書に書かれた税率の区分ごとの税抜の金額と消費税(区分ごとに 1 つ)。税込の合計しか書かれていない請求書は、ユーザーに税率を確かめてから分ける。
+- `receivedOn` は受け取った日(省くと今日)、`issuedOn` は請求書に書かれた日付(省くと受け取った日)。`dueDate` を省くと、まとめた請求の中でいちばん遅い支払期日。請求書の支払期日が違うときは渡す。
+- `file` は受け取ったファイル(10MB まで。渡し方は発行と同じ)。**紙で受け取った請求書は紙が原本で、写真は探すための写しとして付ける**(紙は会社で保存してもらう)。
+- 同じ組織の記録は 1 つずつ通る。**`INVOICE_NUMBERING_CONFLICT` が返ったら、ほかの記録と重なっていて、何も書かれていない。** `invoices(direction: PURCHASE, partnerId:, number:)` で同じ請求書が記録されていないかを確かめてから、記録し直す。
+- 記録すると、まとめた請求に `invoice` が付き、明細と金額が固まる(受注の発行と同じ)。
+- 差は `difference`(書かれた金額 − 組み立てた金額。正なら請求書のほうが多い)。`isZero` が true なら差はない。`taxTotals` は税率の区分ごとの差。前の版の差も `history { difference { total } }` で読める。
+
+### 直す・取り消す
+
+受注の請求書と同じ `reissueInvoice`・`cancelInvoice` を使う(版が上がり、前の版は `history` に残る)。受け取った請求書では、`number`(相手の番号)・`receivedOn`・`statedTaxTotals`(渡すと丸ごと置き換わる)も直せる(受注の請求書に渡すと `INVALID_INVOICE`)。
+
+```graphql
+mutation { reissueInvoice(input: { invoiceId: "...", number: "TT-2381", statedTaxTotals: [{ taxCategory: STANDARD10, net: 30000, tax: 3000 }] }) {
+  invoice { id version number statedTotal difference { total } } } }
+```
+
+- 相手の番号を変えるときも、同じ取引先の重複を見る(`DUPLICATE_INVOICE_NUMBER`)。
+- 協力会社が請求書を出し直してきたら、出し直しで新しいファイルと金額を付ける。まとめる請求の組み合わせを変えるときは、取り消してから記録し直す(取り消した記録の番号は、もう一度使える)。
+- 直す・取り消す前に、対象の記録と変える内容をユーザーに確かめる。
+
 ## 請求書を探す
 
 ```graphql
-invoices(issuedFrom: "2026-04-01", issuedTo: "2027-03-31", partnerId: "...", minTotal: 100000, maxTotal: 500000, states: [ISSUED], number: "2026-0042", from: $from, limit: 50) {
-  results { id number version state issuedOn closingDate dueDate net tax total partner { id name }
+invoices(issuedFrom: "2026-04-01", issuedTo: "2027-03-31", partnerId: "...", direction: SALES, minTotal: 100000, maxTotal: 500000, states: [ISSUED], number: "2026-0042", from: $from, limit: 50) {
+  results { id direction number version state issuedOn receivedOn closingDate dueDate net tax total statedTotal difference { total } partner { id name }
     billings { billingId contractName yearMonth periodFrom periodTo lines { name quantity unit unitAmount amount taxCategory note } executionScheduleIds }
     taxTotals { taxCategory ratePercent net tax } file { fileName contentType size contentUrl }
     history { version state issuedOn total recordedAt file { fileName contentUrl } } }
@@ -167,7 +211,7 @@ invoices(issuedFrom: "2026-04-01", issuedTo: "2027-03-31", partnerId: "...", min
 invoice(id: "...") { ... }
 ```
 
-- 発行日(`issuedFrom` / `issuedTo`、両端を含む)・取引先・税込の合計(`minTotal` / `maxTotal`、両端を含む)・状態・番号(完全一致)・向きで絞る。どれも省ける。`states` を省くと発行済みと取り消しの両方。発行日の新しい順。全部取るときは `bm_next_all.py`。
+- 発行日(`issuedFrom` / `issuedTo`、両端を含む)・取引先・税込の合計(`minTotal` / `maxTotal`、両端を含む)・状態・番号(完全一致)・向きで絞る。受け取った請求書(`direction: PURCHASE`)では、発行日は請求書に書かれた日付、金額は書かれた金額(`statedTotal`)、番号は相手の番号で比べる。どれも省ける。`states` を省くと発行済みと取り消しの両方。発行日の新しい順。全部取るときは `bm_next_all.py`。
 - `file { contentUrl }` は 10 分で切れる署名付き URL。社外に渡すものではない。前の版のファイルも `history { file { contentUrl } }` で取れる。
 
 ## 請求書の控えをまとめて取り出す
@@ -180,7 +224,7 @@ python3 $GW GET bm-next /api/works/invoices/archive -q from=2026-04-01 -q to=202
 ```
 
 - `from` / `to` は発行日(`yyyy-MM-dd`、両端を含む)。**1 回で 366 日まで。** 何年分も残すときは 1 年ずつ取る。`direction=sales` / `purchase` で向きを絞れる(省くと両方)。
-- ZIP の中身: `invoices.csv`(UTF-8・BOM つき。版ごとに 1 行で、番号・版・状態・取引先・発行日・締め日・支払期日・税抜・消費税・合計・記録日時・ZIP の中のファイルの場所)、`invoices.json`(明細・税率ごとの合計・履歴を含む記録の全体)、`files/`(各版のファイル。`{番号}_v{版}_{ファイル名}`)。
+- ZIP の中身: `invoices.csv`(UTF-8・BOM つき。版ごとに 1 行で、番号・版・状態・向き・取引先・発行日・締め日・支払期日・税抜・消費税・合計・記録日時・ZIP の中のファイルの場所。受け取った請求書の行は、番号が相手の番号、状態が「記録」で、受け取った日・書かれた税抜・消費税・合計・差の列も埋まる)、`invoices.json`(明細・税率ごとの合計・履歴を含む記録の全体)、`files/`(各版のファイル。`{番号}_v{版}_{ファイル名}`)。
 - 取り消した請求書と、出し直す前の版も入る。訂正と削除の扱いは会社の事務処理規程で決める(版が残る作りはその運用に合う)。
 
 ## 契約のない作業

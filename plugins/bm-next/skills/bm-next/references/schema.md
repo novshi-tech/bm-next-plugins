@@ -1048,6 +1048,14 @@ issueInvoice(input: IssueInvoiceInput!): InvoicePayload!
 
 必要な権限: 組織に所属していること、スコープ `works.contract.write`
 
+## mutation recordReceivedInvoice
+
+```graphql
+recordReceivedInvoice(input: RecordReceivedInvoiceInput!): InvoicePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
 ## mutation reissueInvoice
 
 ```graphql
@@ -1906,6 +1914,7 @@ net: Long!
 tax: Long!
 total: Long!
 partner: Partner
+invoiceRecord: Invoice
 ```
 
 ## type BillingInvoiceRef
@@ -2422,14 +2431,20 @@ state: InvoiceState!
 number: String!
 sequence: Int!
 issuedOn: LocalDate!
+receivedOn: LocalDate
 closingDate: LocalDate!
 dueDate: LocalDate!
 billings: [InvoiceBilling!]!
 taxTotals: [BillingTaxTotal!]!
+statedTaxTotals: [BillingTaxTotal!]
 taxRounding: TaxRounding!
 net: Long!
 tax: Long!
 total: Long!
+statedNet: Long
+statedTax: Long
+statedTotal: Long
+difference: InvoiceDifference
 file: InvoiceFile
 recordedAt: DateTime!
 history: [InvoiceRevision!]!
@@ -2448,6 +2463,16 @@ periodTo: LocalDate!
 lines: [BillingLine!]!
 executionScheduleIds: [String!]!
 net: Long!
+```
+
+## type InvoiceDifference
+
+```graphql
+net: Long!
+tax: Long!
+taxTotals: [BillingTaxTotal!]!
+total: Long!
+isZero: Boolean!
 ```
 
 ## type InvoiceFile
@@ -2472,11 +2497,15 @@ version: Int!
 state: InvoiceState!
 number: String!
 issuedOn: LocalDate!
+receivedOn: LocalDate
 closingDate: LocalDate!
 dueDate: LocalDate!
 billings: [InvoiceBilling!]!
 taxTotals: [BillingTaxTotal!]!
+statedTaxTotals: [BillingTaxTotal!]
 total: Long!
+statedTotal: Long
+difference: InvoiceDifference
 file: InvoiceFile
 recordedAt: DateTime!
 ```
@@ -4307,6 +4336,18 @@ measureValueDecimalDigits: Int
 removePhoto: Boolean
 ```
 
+## input RecordReceivedInvoiceInput
+
+```graphql
+billingIds: [String!]!
+number: String!
+statedTaxTotals: [StatedTaxTotalInput!]!
+receivedOn: LocalDate
+issuedOn: LocalDate
+dueDate: LocalDate
+file: InvoiceFileInput
+```
+
 ## input RecordWorkActivityInput
 
 ```graphql
@@ -4359,6 +4400,9 @@ issuedOn: LocalDate
 dueDate: LocalDate
 file: InvoiceFileInput
 recalculate: Boolean
+number: String
+receivedOn: LocalDate
+statedTaxTotals: [StatedTaxTotalInput!]
 ```
 
 ## input RelateWorkFileInput
@@ -4554,6 +4598,14 @@ dueDate: LocalDate
 
 ```graphql
 targetOrganizationId: String!
+```
+
+## input StatedTaxTotalInput
+
+```graphql
+taxCategory: TaxCategory!
+net: Long!
+tax: Long!
 ```
 
 ## input SubmitWorkMonthInput
