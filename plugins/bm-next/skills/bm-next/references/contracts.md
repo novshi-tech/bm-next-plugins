@@ -66,8 +66,10 @@ mutation { updateContractStatus(input: { id: "...", status: PUBLISHED }) { contr
 
 月の請求は、発生月ごとに契約と、リンクした作業の実施予定から組み立てる。
 
-1. その月の請求を作る: `createBillingMonth(input: { year: 2026, month: 12 })`。作ったあと、公開中の契約の分を裏で組み立てる(`billingMonth(month: { year: 2026, month: 12 }) { status }` が `INITIALIZED` になったら揃っている)。作っていない月の `billings` は空。
+1. その月の請求を作る: `createBillingMonth(input: { year: 2026, month: 12 })`。作ったあと、公開中の契約の分を裏で組み立てる(`billingMonth(month: { year: 2026, month: 12 }) { status }` が `INITIALIZED` になったら揃っている)。`INITIALIZING` のあいだに読むと、組み立て終えた分だけが返る。
 2. 読む: `billings(month: { year: 2026, month: 12 }, direction: SALES)`。1 枚の請求書にまとめる候補(取引先・向き・発生月・締め日・支払期日が同じで、`invoiceSeparately` でない契約)ごとに返す。
+   - 請求月を作る前の月を読むと、`extensions.code` が `BILLING_MONTH_NOT_CREATED` のエラーになる。その月の請求がまだ組み立てられていないという意味で、請求がないという意味とは別。1 の手順で月を作り、`status` が `INITIALIZED` になってから読み直す。
+   - 空の一覧が返るのは、作ってある月に請求がないとき。
 
 ```graphql
 billings(month: { year: 2026, month: 12 }, direction: SALES) {
@@ -80,7 +82,8 @@ billing(id: "2026-12-<契約 ID>") { ... }
 contract(id: "...") { billings { id yearMonth { year month } total skipped invoice { number version } } }
 ```
 
-- 請求の ID は `{yyyy-MM}-{契約 ID}`。1 つの契約の月ごとの請求は `contract { billings }` で、作られている請求月の分が発生月の新しい順に出る。
+- 請求の ID は `{yyyy-MM}-{契約 ID}`。`billing(id:)` も、ID の発生月の請求月を作る前なら `BILLING_MONTH_NOT_CREATED`。作ってある月で null なら、その契約はその月に請求しない(発生月でない、期間の外など)。
+- 1 つの契約の月ごとの請求は `contract { billings }` で、作られている請求月の分が発生月の新しい順に出る(作っていない月は、エラーにならずに抜ける)。
 - 対象期間は締め日で決まる(20 日締めの 12 月なら 11/21〜12/20)。支払期日は締め日の月から `paymentMonthOffset` か月あとの `paymentDay`。
 - `executions` は、リンクした作業の、対象期間に入る実施予定(日付の決まらない月次の予定は発生月のもの)。請求の根拠を見せるのに使う。作業の実施月がなければ作る。
 - 金額は明細ごとに `数量 × 単価` を円に切り捨て、消費税は税率区分ごとに合計してから 1 回だけ切り捨てる。まとめる候補(`BillingGroup`)の税は、まとめた明細の合計から計算し直す。
@@ -109,6 +112,7 @@ billingAdjustment(contractId: "...", month: { year: 2026, month: 12 }) { skipped
 - `removedItemIds` の項目はその月は請求しない(その項目にリンクした作業の実施も、その月の請求の `executions` から外れる)。
 - `skipped: true` で、その月の請求を見送る。
 - 契約がその月に発生しないとき(期間の外、発生月でない)は `INVALID_CONTRACT`。
+- 請求月を作る前の月にも調整は置ける。そのときの結果の `billing` は null で、月を作ると調整をあてた請求が組み立てられる。
 - まだ請求書に入っていない月なら、結果の `billing` が調整をあてた請求になる。**請求書に入った月は、調整を直しても請求は変わらない**(`billing` は発行した時点のまま)。請求書に写すには、出し直しで `recalculate: true` にする。
 
 ## 請求書(受注)
