@@ -952,6 +952,14 @@ revokeOAuthGrant(input: RevokeOAuthGrantInput!): OAuthGrant
 
 必要な権限: 組織に所属していること
 
+## mutation createCustomerOrganization
+
+```graphql
+createCustomerOrganization(input: CreateCustomerOrganizationInput!): CreateCustomerOrganizationPayload!
+```
+
+必要な権限: System 組織の管理者のみ
+
 ## mutation updateOrganizationLineSettings
 
 ```graphql
@@ -2137,6 +2145,13 @@ billingMonth: BillingMonth!
 
 ```graphql
 sessionUrl: String!
+```
+
+## type CreateCustomerOrganizationPayload
+
+```graphql
+result: CreateCustomerOrganizationResult!
+organization: Organization
 ```
 
 ## type CreateCustomerPortalSessionPayload
@@ -4171,6 +4186,12 @@ billingTagKeyIds: [String!]
 internalNote: String
 ```
 
+## input CreateCustomerOrganizationInput
+
+```graphql
+name: String!
+```
+
 ## input CreateExecutionMonthInput
 
 ```graphql
@@ -5328,6 +5349,13 @@ INITIALIZED
 ```graphql
 SALES
 PURCHASE
+```
+
+## enum CreateCustomerOrganizationResult
+
+```graphql
+SUCCESS
+INVALID_NAME
 ```
 
 ## enum CreateFileShareLinkResult
