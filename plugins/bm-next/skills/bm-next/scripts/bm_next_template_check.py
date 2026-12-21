@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""Checks a ビルメンNEXT Excel report template before it is uploaded.
+"""Checks a ビルメンNEXT Excel meter report template before it is uploaded.
 
-    bm_next_template_check.py schedule schedule-template.xlsx --tag-key building
-    bm_next_template_check.py meter meter-template.xlsx
+    bm_next_template_check.py meter-template.xlsx
 
 Applies the server's upload checks (unknown tokens, the token row of a table,
 keyed meter tokens, tokens in sheet names) and prints which engine the server
 will use. Exits 1 when the server would reject the file. Warnings are things
 the server accepts but that usually come out wrong. Uses only the standard
 library, so it runs without openpyxl.
-
---tag-key lists the tag keys a schedule template may use in
-{{schedule.tag[<key>]}}; without it, tag tokens are only reported.
 """
 import argparse
 import posixpath
@@ -24,21 +20,12 @@ MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 PKG_REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 
-SCALARS = {
-    "schedule": {"report.month", "report.createdAt", "report.scheduleCount", "filter.name"},
-    "meter": {"report.month", "report.createdAt", "report.meterCount", "report.measureDate",
-              "report.prevMeasureDate", "report.measureDateCompact", "facility.name"},
-}
-ROWS = {
-    "schedule": {"schedule.title", "schedule.workName", "schedule.date", "schedule.day", "schedule.weekday",
-                 "schedule.timeFrom", "schedule.timeTo", "schedule.timeFrames", "schedule.frequency",
-                 "schedule.precautions"},
-    "meter": {"meter.id", "meter.key", "meter.name", "meter.no", "meter.date", "meter.value", "meter.usage",
-              "meter.prevDate", "meter.prevValue", "meter.prevUsage", "meter.median", "meter.usageYearAgo"},
-}
+SCALARS = {"report.month", "report.createdAt", "report.meterCount", "report.measureDate",
+           "report.prevMeasureDate", "report.measureDateCompact", "facility.name"}
+ROWS = {"meter.id", "meter.key", "meter.name", "meter.no", "meter.date", "meter.value", "meter.usage",
+        "meter.prevDate", "meter.prevValue", "meter.prevUsage", "meter.median", "meter.usageYearAgo"}
 # The legacy engine fills only these scalars, and writes dates as text.
-LEGACY_METER_SCALARS = {"report.month", "report.createdAt", "report.meterCount", "facility.name"}
-TAG = re.compile(r"^schedule\.tag\[(.+)\]$")
+LEGACY_SCALARS = {"report.month", "report.createdAt", "report.meterCount", "facility.name"}
 KEYED = re.compile(r"^meter\[([^\]]+)\]\.(.+)$")
 
 
@@ -100,28 +87,19 @@ class Workbook:
             yield table.get("displayName") or table.get("name"), first, rows[-1] - int(table.get("totalsRowCount", 0))
 
 
-def check(kind, path, tag_keys=None):
+def check(path):
     """Returns (engine, errors, warnings) for a template file."""
     book = Workbook(path)
-    scalars, rows, prefix = SCALARS[kind], ROWS[kind], kind + "."
     errors, warnings = [], []
     cells = [(name, part, row, ref, text) for name, part in book.sheets for row, ref, text in book.cells(part)
              if "{{" in text]
 
-    def is_row(token):
-        tag = TAG.match(token)
-        if kind == "schedule" and tag:
-            if tag_keys is not None and tag.group(1) not in tag_keys:
-                return False
-            return True
-        return token in rows
-
-    keyed = kind == "meter" and any("{{meter[" in text for *_, text in cells)
+    keyed = any("{{meter[" in text for *_, text in cells)
     token_rows = {}  # (sheet part, table, row) -> where its first row token is
     for name, part in book.sheets:
         for table, first, last in book.tables(part):
             for _, cpart, row, ref, text in cells:
-                if cpart == part and first <= row <= last and "{{" + prefix in text:
+                if cpart == part and first <= row <= last and "{{meter." in text:
                     token_rows.setdefault((part, table, row), (name, ref))
     token_rows = list(token_rows.values())
     engine = "fixed-cell" if keyed else "table" if token_rows else "legacy"
@@ -131,7 +109,7 @@ def check(kind, path, tag_keys=None):
         errors.append(f"{named[0]}!A1: シート名のトークンはテーブル方式と固定セル方式でだけ使えます。")
     for name in named:
         for token in tokens(name):
-            if token not in scalars:
+            if token not in SCALARS:
                 errors.append(f"{name}!A1: シート名に使えるのはスカラートークンだけです: {{{{{token}}}}}")
     if len(named) > 1:
         errors.append(f"{named[1]}!A1: トークンを含むシート名はブックに 1 つまでです。")
@@ -142,21 +120,19 @@ def check(kind, path, tag_keys=None):
         for token in found:
             if keyed and token.startswith("meter["):
                 match = KEYED.match(token)
-                if not match or "meter." + match.group(2) not in rows:
+                if not match or "meter." + match.group(2) not in ROWS:
                     errors.append(f"{where}: 不正なキー付きトークン: {{{{{token}}}}}")
                 elif text != "{{" + token + "}}":
                     errors.append(f"{where}: キー付きトークンはセルに単独で書いてください: {{{{{token}}}}}")
             elif keyed and token.startswith("meter."):
                 errors.append(f"{where}: 固定セル方式に繰り返しの {{{{meter.*}}}} は混ぜられません: {{{{{token}}}}}")
-            elif token not in scalars and not is_row(token):
+            elif token not in SCALARS and token not in ROWS:
                 errors.append(f"{where}: 未知のトークン: {{{{{token}}}}}")
-            elif kind == "schedule" and TAG.match(token) and tag_keys is None:
-                warnings.append(f"{where}: タグキー {TAG.match(token).group(1)!r} の存在はサーバーが確かめます(--tag-key で確認できます)。")
-        if not keyed and any(t.startswith(prefix) for t in found) and text.strip() != "{{" + found[0] + "}}":
+        if not keyed and any(t.startswith("meter.") for t in found) and text.strip() != "{{" + found[0] + "}}":
             warnings.append(f"{where}: 行トークンのセルには値だけが入り、ほかの文字や 2 つ目以降のトークンは消えます: {text!r}")
-        if engine == "legacy" and kind == "meter":
+        if engine == "legacy":
             for token in found:
-                if token in scalars and token not in LEGACY_METER_SCALARS:
+                if token in SCALARS and token not in LEGACY_SCALARS:
                     warnings.append(f"{where}: 旧方式では {{{{{token}}}}} は置き換わりません。テーブル方式にしてください。")
                 if token in ("meter.key", "meter.date", "meter.prevDate"):
                     warnings.append(f"{where}: 旧方式では {{{{{token}}}}} が正しく入りません(日付は文字列、key は不可)。")
@@ -165,8 +141,8 @@ def check(kind, path, tag_keys=None):
         name, ref = token_rows[1]
         errors.append(f"{name}!{ref}: 行トークンを含むデータ行がテーブル内に複数あります。トークン行は 1 行にしてください。")
     if engine == "legacy":
-        if not any(is_row(t) for *_, text in cells for t in tokens(text)):
-            errors.append(f"{book.sheets[0][0]}!A1: {{{{{kind}.*}}}} のトークン行がありません。1 行に行トークンを並べてください。")
+        if not any(t in ROWS for *_, text in cells for t in tokens(text)):
+            errors.append(f"{book.sheets[0][0]}!A1: {{{{meter.*}}}} のトークン行がありません。1 行に行トークンを並べてください。")
         if any(True for _, part in book.sheets for _ in book.tables(part)):
             warnings.append("テーブルがありますが、行トークンがテーブルのデータ行にありません。旧方式として扱われ、読み込めずに拒否されることがあります。")
     return engine, errors, warnings
@@ -174,12 +150,10 @@ def check(kind, path, tag_keys=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("kind", choices=["schedule", "meter"], help="schedule (作業予定) or meter (検針表)")
     parser.add_argument("file", help="template .xlsx")
-    parser.add_argument("--tag-key", action="append", help="a tag key that {{schedule.tag[...]}} may use (repeatable)")
     args = parser.parse_args()
     try:
-        engine, errors, warnings = check(args.kind, args.file, set(args.tag_key) if args.tag_key else None)
+        engine, errors, warnings = check(args.file)
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as e:
         raise SystemExit(f"not a readable .xlsx: {e}")
     print(f"engine: {engine}")

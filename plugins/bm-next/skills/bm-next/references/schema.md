@@ -1200,22 +1200,6 @@ deleteSavedWorkFilter(id: String!): SavedWorkFilterPayload!
 
 必要な権限: 組織に所属していること、スコープ `works.saved-filter.write`
 
-## mutation uploadScheduleReportTemplate
-
-```graphql
-uploadScheduleReportTemplate(input: UploadScheduleReportTemplateInput!): ScheduleReportTemplatePayload!
-```
-
-必要な権限: 組織に所属していること、スコープ `works.report.template.write`、機能フラグ `works.report.custom-template`
-
-## mutation deleteScheduleReportTemplate
-
-```graphql
-deleteScheduleReportTemplate(savedFilterId: String!): DeleteScheduleReportTemplatePayload!
-```
-
-必要な権限: 組織に所属していること、スコープ `works.report.template.write`、機能フラグ `works.report.custom-template`
-
 ## mutation setExecutionTagValues
 
 ```graphql
@@ -2245,12 +2229,6 @@ partner: Partner!
 
 ```graphql
 roleId: String!
-```
-
-## type DeleteScheduleReportTemplatePayload
-
-```graphql
-success: Boolean!
 ```
 
 ## type EmailIdentifier
@@ -3368,7 +3346,6 @@ display: WorkViewDisplay!
 createdAt: DateTime!
 updatedAt: DateTime!
 status: GenericEntityStatus!
-reportTemplate: ScheduleReportTemplate
 ```
 
 ## type SavedWorkFilterCount
@@ -3408,24 +3385,6 @@ excludesNationalHolidays: Boolean!
 timeFrames: [TimeFrame!]!
 byYears: ByYearsConstraint!
 excludedPeriods: [ExcludedPeriod!]!
-```
-
-## type ScheduleReportTemplate
-
-```graphql
-id: String!
-savedFilterId: String!
-originalFileName: String!
-uploadedBy: String!
-uploadedAt: DateTime!
-status: ScheduleReportTemplateStatus!
-updatedAt: DateTime
-```
-
-## type ScheduleReportTemplatePayload
-
-```graphql
-scheduleReportTemplate: ScheduleReportTemplate!
 ```
 
 ## type ScopeMetadata
@@ -5112,14 +5071,6 @@ contentType: String!
 fileName: String!
 ```
 
-## input UploadScheduleReportTemplateInput
-
-```graphql
-savedFilterId: String!
-fileBase64: String!
-originalFileName: String!
-```
-
 ## input UploadSharedFileInput
 
 ```graphql
@@ -5642,13 +5593,6 @@ MONTHLY
 DAILY
 YEARLY
 ONCE
-```
-
-## enum ScheduleReportTemplateStatus
-
-```graphql
-ACTIVE
-ARCHIVED
 ```
 
 ## enum SendLineBroadcastResult
