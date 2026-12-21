@@ -3838,7 +3838,6 @@ statuses: [GenericEntityStatus!]!
 derivedTagValues: [WorkTagValue!]!
 isInvoiced: Boolean
 direction: ContractDirection
-months: Int!
 ```
 
 ## type WorkOrigin
@@ -5171,7 +5170,6 @@ statuses: [GenericEntityStatus!]
 derivedTagValues: [WorkTagValueInput!]
 isInvoiced: Boolean
 direction: ContractDirection
-months: Int
 ```
 
 ## input WorkTagValueInput
