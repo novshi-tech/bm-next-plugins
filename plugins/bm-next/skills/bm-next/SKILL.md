@@ -114,6 +114,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 - 月の請求は、先に `createBillingMonth` でその月を作ってから読む。作っていない月の `billings` は空。
 - 見積の段階では契約を下書きで作って見積書を関連づける(`workFiles` の先 `CONTRACT`)。受注したら作業(スポットを含む)を作って請求項目にリンクし、契約を公開する。
 - `updateContract` の `items` は渡した一覧で丸ごと置き換わる。今の項目を読み、直す項目には `id` を付けて渡す。
+- 単価などを改定するときは、契約を作り直す(今の契約を前の月の末日で終わらせ、改定した内容の契約を新しく作る。[references/contracts.md](references/contracts.md) の「改定する」)。
 - その月だけ金額を変えるときは、契約を直さずに調整を置く(`setBillingAdjustment`、渡した中身で丸ごと置き換わる)。
 - 請求書(受注)の流れ: 請求を読む(`billings`)→ 番号を見る(`nextInvoiceNumber`)→ その会社の書式で帳票を作る → ユーザーに確かめる → 発行でファイルと一緒に記録する(`issueInvoice`)。番号が使われていたら(`DUPLICATE_INVOICE_NUMBER`)番号を直して作り直す。ほかの発行と重なったら(`INVOICE_NUMBERING_CONFLICT`。何も書かれていない)番号を見直して発行し直す。
 - 発行した請求は、契約や調整を直しても金額が変わらない。直すときは出し直す(`reissueInvoice`、版が上がる。金額を写し直すなら `recalculate: true`)。組み合わせを変えるときは取り消して(`cancelInvoice`)発行し直す。出し直し・取り消しの前にユーザーに確かめる。
