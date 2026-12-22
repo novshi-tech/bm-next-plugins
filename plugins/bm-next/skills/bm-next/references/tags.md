@@ -131,7 +131,7 @@ mutation($input: SetExecutionTagValuesInput!) {
 
 ## ビュー(実施・請求の一覧を名前で引く)
 
-ビューは保存フィルター(`savedWorkFilter`)に、実施・請求のタグの値の条件・一覧に出す項目(画面では「表示タグ」)・分け方(画面では「グループ化」)を足したもの。ビューが見るのは表示中の月(実施月・請求の発生月)だけ。前の月にさかのぼる期間はない。画面では月の予定と請求の一覧の上に、名前と数が並ぶ(「報告書待ち 5」「未請求 3」)。人と同じ名前で話すために、Claude もビューを名前で引く。
+ビューは保存フィルター(`savedWorkFilter`)に、実施・請求のタグの値の条件・一覧に出す項目(画面では「タグ表示」)・分け方(画面では「グループ化」)を足したもの。ビューが見るのは表示中の月(実施月・請求の発生月)だけ。前の月にさかのぼる期間はない。画面では月の予定と請求の一覧の上のドロップダウンで切り替える。人と同じ名前で話すために、Claude もビューを名前で引く。
 
 | 対象 `target` | 一覧 | 読む scope |
 |---|---|---|
@@ -145,7 +145,7 @@ mutation($input: SetExecutionTagValuesInput!) {
 query {
   savedWorkFilters(target: EXECUTION_SCHEDULE) {
     id name target
-    conditions { frequencies isFulfilled tagValues { tagKeyId value } derivedTagValues { tagKeyId value } isInvoiced direction }
+    conditions { frequencies isFulfilled tagValues { tagKeyId value } derivedTagValues { tagKeyId value } isInvoiced direction hasContractor }
     display { itemKeys { tagKeyId system tagKey { displayName } } groupByKey { tagKeyId system } }
   }
 }
@@ -160,12 +160,15 @@ query {
 
 ### 条件と表示
 
-- `derivedTagValues`: 実施(対象が予定)・請求(対象が請求)のタグの値。すべてに当てはまるものだけ。値を付けていない項目は最初の選択肢として当てる。その項目を追跡していない実施・請求は当てはまらない。
+- `derivedTagValues`: 実施(対象が予定)・請求(対象が請求)のタグの値。同じ `tagKeyId` の値を複数並べると、どれかに当てはまるもの。キーが違えば、すべてに当てはまるもの。値を付けていない項目は最初の選択肢として当てる。その項目を追跡していない実施・請求は当てはまらない。
 - `isFulfilled`(予定だけ): 割当が埋まっているか。`isInvoiced`・`direction`(請求だけ): 請求書を発行(発注なら受け取りを記録)したか、受注 `SALES`・発注 `PURCHASE` のどちらか。
-- `frequencies`・`tagValues`(作業のタグ)は作業で絞る。`workName` は保存しない(画面のその場の絞り込み)。
-- `display.itemKeys`: 一覧の 1 行に出す項目。3 つまで、同じものは 1 回。1 つは `tagKeyId`(対象と同じ付ける先のキー)か `system`(予定は `FULFILLED` 割当、請求は `INVOICED` 請求書)のどちらか。
-- `display.groupByKey`: 分け方。項目と同じ形で 1 つ。値ごとに見出しで分かれる。
-- 表示の設定も `derivedTagValues` も空のビューは、画面では今までのフィルターとして(カレンダーのまま)出る。
+- `hasContractor`(予定だけ): 協力会社に任せている作業か(作業の `contractorPartner` があるか)。会社ごとの条件はない。会社ごとに見るときは `CONTRACTOR` で分ける。
+- `frequencies`・`tagValues`(作業のタグ。請求では契約のタグ)は作業・契約で絞る。`tagValues` も、同じキーの値はどれか、キーどうしはすべて。`workName` は保存しない(画面のその場の絞り込み)。
+- `display.itemKeys`: 予定表のカードや一覧の 1 行に出す項目。3 つまで、同じものは 1 回。1 つは `tagKeyId`(対象と同じ付ける先のキー)か `system`(予定は `FULFILLED` 割当・`CLIENT` 顧客・`CONTRACTOR` 協力会社、請求は `INVOICED` 請求書)のどちらか。顧客・協力会社の値は取引先の名前で、設定のない作業では出ない。
+- `display.groupByKey`: 分け方。項目と同じ形で 1 つ。値ごとに見出しで分かれる。`CLIENT`・`CONTRACTOR` で分けると、設定のない作業は最後の「なし」にまとまる。
+- 予定のビューは、`groupByKey` があれば値ごとに分けた一覧、なければ予定表で出る(項目はカードに並ぶ)。請求のビューはいつも一覧。
+- 保存せずに同じ条件で予定を引くときは `executionMonth(year, month) { executionSchedules(derivedTagValues, hasContractor, isFulfilled, tagValues, ...) }`。当て方はビューと同じ。
+- 実施の顧客・協力会社は `ExecutionSchedule` の `clientPartner { id name }`・`contractorPartner { id name }`(scope は `works.partner.read`)。
 
 ### 作る・直す
 

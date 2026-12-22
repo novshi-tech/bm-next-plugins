@@ -2311,7 +2311,7 @@ yearMonth: YearMonth!
 status: ExecutionMonthStatus!
 monthlyWorkStatuses(showWithoutTodo: Boolean workIds: [String!] from: String count: Int): QueryResultOfMonthlyWorkStatus!
 monthlyWorkStatus(workId: String!): MonthlyWorkStatus!
-executionSchedules(workerIds: [String!] workIds: [String!] workName: String isFixed: Boolean isFulfilled: Boolean frequencies: [ScheduleFrequency!] tagValues: [WorkTagValueInput!] limit: Int day: Int after: String): [ExecutionSchedule!]!
+executionSchedules(workerIds: [String!] workIds: [String!] workName: String isFixed: Boolean isFulfilled: Boolean frequencies: [ScheduleFrequency!] tagValues: [WorkTagValueInput!] derivedTagValues: [WorkTagValueInput!] hasContractor: Boolean limit: Int day: Int after: String): [ExecutionSchedule!]!
 executionSchedule(scheduleId: String!): ExecutionSchedule
 ```
 
@@ -2338,6 +2338,8 @@ isFulfilled: Boolean!
 todos: [TodoItem!]!
 hasTodos: Boolean!
 work: Work
+clientPartner: Partner
+contractorPartner: Partner
 tags: [WorkTag!]!
 tagAssignment: TagAssignment
 ```
@@ -3797,6 +3799,7 @@ statuses: [GenericEntityStatus!]!
 derivedTagValues: [WorkTagValue!]!
 isInvoiced: Boolean
 direction: ContractDirection
+hasContractor: Boolean
 ```
 
 ## type WorkOrigin
@@ -5121,6 +5124,7 @@ statuses: [GenericEntityStatus!]
 derivedTagValues: [WorkTagValueInput!]
 isInvoiced: Boolean
 direction: ContractDirection
+hasContractor: Boolean
 ```
 
 ## input WorkTagValueInput
@@ -5869,6 +5873,8 @@ LOCATION
 ```graphql
 FULFILLED
 INVOICED
+CLIENT
+CONTRACTOR
 ```
 
 ## enum WorkerType
