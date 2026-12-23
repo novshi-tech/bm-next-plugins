@@ -3977,6 +3977,7 @@ value: String!
 ```graphql
 itemKeys: [WorkViewItemKey!]!
 groupByKey: WorkViewItemKey
+valueColors: [WorkViewValueColor!]!
 ```
 
 ## type WorkViewItemKey
@@ -3985,6 +3986,15 @@ groupByKey: WorkViewItemKey
 tagKeyId: String
 system: WorkViewSystemItem
 tagKey: WorkTagKey
+```
+
+## type WorkViewValueColor
+
+```graphql
+tagKeyId: String
+system: WorkViewSystemItem
+value: String!
+color: WorkViewColor!
 ```
 
 ## type WorkVisit
@@ -5205,6 +5215,7 @@ value: String!
 ```graphql
 itemKeys: [WorkViewItemKeyInput!]
 groupByKey: WorkViewItemKeyInput
+valueColors: [WorkViewValueColorInput!]
 ```
 
 ## input WorkViewItemKeyInput
@@ -5212,6 +5223,15 @@ groupByKey: WorkViewItemKeyInput
 ```graphql
 tagKeyId: String
 system: WorkViewSystemItem
+```
+
+## input WorkViewValueColorInput
+
+```graphql
+tagKeyId: String
+system: WorkViewSystemItem
+value: String!
+color: WorkViewColor!
 ```
 
 ## input WorkerRefInput
@@ -5970,6 +5990,16 @@ WITHDRAWN
 ENUM
 TEXT
 LOCATION
+```
+
+## enum WorkViewColor
+
+```graphql
+RED
+YELLOW
+GREEN
+BLUE
+GRAY
 ```
 
 ## enum WorkViewSystemItem

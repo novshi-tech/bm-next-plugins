@@ -150,7 +150,7 @@ query {
   savedWorkFilters(target: EXECUTION_SCHEDULE) {
     id name target
     conditions { frequencies isFulfilled tagValues { tagKeyId value } derivedTagValues { tagKeyId value } isInvoiced direction hasContractor }
-    display { itemKeys { tagKeyId system tagKey { displayName } } groupByKey { tagKeyId system } }
+    display { itemKeys { tagKeyId system tagKey { displayName } } groupByKey { tagKeyId system } valueColors { tagKeyId system value color } }
   }
 }
 ```
@@ -170,6 +170,7 @@ query {
 - `frequencies`・`tagValues`(作業のタグ。請求では契約のタグ)は作業・契約で絞る。`tagValues` も、同じキーの値はどれか、キーどうしはすべて。`workName` は保存しない(画面のその場の絞り込み)。
 - `display.itemKeys`: 予定表のカードや一覧の 1 行に出す項目。3 つまで、同じものは 1 回。1 つは `tagKeyId`(対象と同じ付ける先のキー)か `system`(予定は `FULFILLED` 割当・`CLIENT` 顧客・`CONTRACTOR` 協力会社、請求は `INVOICED` 請求書)のどちらか。顧客・協力会社の値は取引先の名前で、設定のない作業では出ない。
 - `display.groupByKey`: 分け方。項目と同じ形で 1 つ。値ごとに見出しで分かれる。`CLIENT`・`CONTRACTOR` で分けると、設定のない作業は最後の「なし」にまとまる。
+- `display.valueColors`: 値ごとの色。`{ tagKeyId か system, value, color }` の並びで、`color` は `RED`・`YELLOW`・`GREEN`・`BLUE`・`GRAY`。色を設定した値は、予定表・一覧でその色で塗って表示される。設定できるのは `itemKeys` にある項目のうち、選択式のタグ(`value` は選択肢の `value`)と、`FULFILLED`(`unfulfilled` 不足・`fulfilled` 充足・`notRequired` 不要)・`INVOICED`(`notInvoiced` 未発行・`invoiced` 発行済み)。同じ値には 1 色。
 - 予定のビューは、`groupByKey` があれば値ごとに分けた一覧、なければ予定表で出る(項目はカードに並ぶ)。請求のビューはいつも一覧。
 - 保存せずに同じ条件で予定を引くときは `executionMonth(year, month) { executionSchedules(derivedTagValues, hasContractor, isFulfilled, tagValues, ...) }`。当て方はビューと同じ。
 - 実施の顧客・協力会社は `ExecutionSchedule` の `clientPartner { id name }`・`contractorPartner { id name }`(scope は `works.partner.read`)。
@@ -186,6 +187,7 @@ mutation($input: CreateSavedWorkFilterInput!) {
 {"input": {"name": "報告書待ち", "target": "EXECUTION_SCHEDULE",
   "conditions": {"derivedTagValues": [{"tagKeyId": "報告書のキーの ID", "value": "「未提出」の value"}]},
   "display": {"itemKeys": [{"tagKeyId": "報告書のキーの ID"}, {"system": "FULFILLED"}],
+    "valueColors": [{"tagKeyId": "報告書のキーの ID", "value": "「未提出」の value", "color": "RED"}],
     "groupByKey": {"tagKeyId": "報告書のキーの ID"}}}}
 ```
 
@@ -195,7 +197,7 @@ mutation($input: CreateSavedWorkFilterInput!) {
   "display": {"itemKeys": [{"system": "INVOICED"}, {"tagKeyId": "入金のキーの ID"}]}}}
 ```
 
-- 直すのは `updateSavedWorkFilter(input: { id, name, conditions, display })`。`conditions` を渡すと**条件は丸ごと置き換わる**。今の条件を読んでから直す。`display` を省くと表示はそのまま。消すのは `deleteSavedWorkFilter(input: { id })`。
+- 直すのは `updateSavedWorkFilter(input: { id, name, conditions, display })`。`conditions` を渡すと**条件は丸ごと置き換わる**。今の条件を読んでから直す。`display` を省くと表示はそのまま。`display` を渡すと `itemKeys` と `groupByKey` は丸ごと置き換わるので、色だけを変えるときも今の値を読んで一緒に渡す。`display` の中の `valueColors` を省くと、`itemKeys` に残る項目の色はそのまま。渡すと丸ごと置き換わり、`[]` ですべて解除する。消すのは `deleteSavedWorkFilter(input: { id })`。
 - scope: 作る・直す・消すは `works.saved-filter.write`(対象を問わず)。
 - 名前は対象ごとに 1 つ(`DUPLICATE_SAVED_FILTER_NAME`)。条件の誤りは `INVALID_SAVED_FILTER_CONDITIONS`、表示の誤りは `INVALID_SAVED_FILTER_DISPLAY`。同時に直されて読み直しても重ねられなかったときは `SAVED_FILTER_CONFLICT`(読み直してやり直す)。
 - 導入のときは、その会社で追う項目(報告書・入金など)を聞いてから、最初のビューを作る。作る前に、名前・条件・出す項目をユーザーに見せて確かめる。
