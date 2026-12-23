@@ -4335,7 +4335,7 @@ executionTagKeyIds: [String!]
 ## input CreateWorkTagKeyAllowedValueInput
 
 ```graphql
-value: String!
+value: String
 displayName: String!
 address: String
 latitude: Float
@@ -4346,7 +4346,7 @@ radiusMeters: Int
 ## input CreateWorkTagKeyInput
 
 ```graphql
-key: String!
+key: String
 displayName: String!
 valueType: WorkTagValueType!
 allowedValues: [CreateWorkTagKeyAllowedValueInput!]
@@ -5098,7 +5098,7 @@ status: GenericEntityStatus!
 
 ```graphql
 id: String
-value: String!
+value: String
 displayName: String!
 address: String
 latitude: Float

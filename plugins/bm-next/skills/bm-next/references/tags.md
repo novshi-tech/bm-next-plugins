@@ -20,10 +20,14 @@ mutation($input: CreateWorkTagKeyInput!) {
 ```
 
 ```json
-{"input": {"key": "payment", "displayName": "入金", "valueType": "ENUM", "target": "BILLING",
-  "allowedValues": [{"value": "unconfirmed", "displayName": "未確認"}, {"value": "confirmed", "displayName": "確認済み"}]}}
+{"input": {"displayName": "入金", "valueType": "ENUM", "target": "BILLING",
+  "allowedValues": [{"displayName": "未確認"}, {"displayName": "確認済み"}]}}
 ```
 
+- **表示名だけで作る。** キーの `key` と選択肢の `value` はサーバーが自動で振る(ID と同じ文字列)。画面にも表示されないので、ユーザーには表示名で話す。
+- 値を付ける・条件にするときは、表示名から選択肢を探し、読み取った `value` を渡す。前からあるキーの `value` は `unconfirmed` のような文字列のことがあるので、推測せずに `workTagKeys { results { id displayName target allowedValues { value displayName isRetired } } }` で読む。この文書の例の `submitted` や `confirmed` も、実際には読み取った `value` に置き換える。
+- 表示名は、同じ付ける先の使用中のキーの間と、同じキーの使用中の選択肢の間で重複できない(前後の空白は除いて比べる。`INVALID_WORK_TAG_KEY`)。
+- 選択肢の名前を変えるときは `updateWorkTagKey` の `allowedValues` に `id` と新しい `displayName` を渡す。付けた値はそのまま引き継がれる。`value` はあとから変えられない(省くと今のまま)。`allowedValues` は丸ごと渡す(渡さなかった選択肢はアーカイブされる)。
 - 追跡する項目(`EXECUTION`・`BILLING`)は、**最初の選択肢が値を付ける前の値**になる。「未確認」「未提出」のような、まだ済んでいない状態を最初に置く。並べ替えは `updateWorkTagKey` の `allowedValues` に新しい順で渡す(`id` を付けて)。
 - 自由入力のキーは、値を付ける前は空。
 - `workTagKeys` は付ける先を問わず全部返す。`target` を選んで手元で分ける。
@@ -102,13 +106,13 @@ mutation($input: SetExecutionTagValuesInput!) {
 実施の選択式のキー(`target: EXECUTION`、`valueType: ENUM`)には、**打刻の終了で入れる値** `valueOnVisitEnd` を 1 つ設定できる。その項目を「実施で追跡する項目」にしている作業の実施に終了の打刻が入ると、その値が入る。打刻を使っている組織では「実施した」を人が付けなくてよい。
 
 ```json
-{"input": {"key": "done", "displayName": "実施", "valueType": "ENUM", "target": "EXECUTION",
-  "allowedValues": [{"value": "not-yet", "displayName": "未実施"}, {"value": "done", "displayName": "実施した"}],
-  "valueOnVisitEnd": "done"}}
+{"input": {"id": "キーの ID", "valueOnVisitEnd": "「実施した」の value"}}
 ```
 
-- 値は選択肢の `value` で渡し、読むときも `workTagKey { valueOnVisitEnd }` で `value` が返る(サーバーは選択肢の ID で持つので、あとで選択肢の `value` を直しても設定はついてくる)。
-- 今あるキーに設定する・変える: `updateWorkTagKey(input: { id, valueOnVisitEnd: "done" })`。外す: `valueOnVisitEnd: ""`。省くと今のまま。
+- 先に `createWorkTagKey` で「実施」(`EXECUTION`、選択肢は「未実施」「実施した」)を作り、返ってきた「実施した」の `value` を、続けて `updateWorkTagKey` に渡す。
+
+- 値は選択肢の `value` で渡し、読むときも `workTagKey { valueOnVisitEnd }` で `value` が返る。
+- 変えるときも同じ `updateWorkTagKey`。外す: `valueOnVisitEnd: ""`。省くと今のまま。
 - 設定できるのは実施の選択式のキーだけ。選択肢にない値、作業・請求・契約のキー、自由入力のキーは `INVALID_WORK_TAG_KEY`。
 - 設定に選んでいる選択肢を `allowedValues` から外すときは、同じ `updateWorkTagKey` で `valueOnVisitEnd` を変えるか `""` で外す(外さないとエラー)。
 - 入るのは、**その実施でその項目の値をまだだれも変えていないとき**だけ。人や Claude が一度でも変えた値(最初の値に戻したものも)は打刻で上書きしない。
@@ -119,15 +123,15 @@ mutation($input: SetExecutionTagValuesInput!) {
 
 ## 例: 入金と会計への連携を請求で追う
 
-1. キーを作る(付ける先 `BILLING`):「入金」(`unconfirmed` 未確認 → `confirmed` 確認済み)、「会計連携」(`pending` 未連携 → `synced` 連携済み)。
+1. キーを作る(付ける先 `BILLING`):「入金」(未確認 → 確認済み)、「会計連携」(未連携 → 連携済み)。
 2. 追う契約に宣言する: `updateContract(input: { id, billingTagKeyIds: [入金, 会計連携] })`。契約が多いときは、対象の契約を一覧にしてユーザーに確かめてから 1 件ずつ。
-3. 入金を確かめたら、その月の請求に付ける: `setBillingTagValues(input: { contractId, month, values: [{ tagKeyId: 入金, value: "confirmed" }] })`。
+3. 入金を確かめたら、その月の請求に付ける: `setBillingTagValues(input: { contractId, month, values: [{ tagKeyId: 入金, value: 「確認済み」の value }] })`。
    - 銀行の明細や会計ソフトの入金と突き合わせるときは、請求書の記録(`invoices`。合計 `total`)と明細を照らし、合った請求だけを付ける。合わないものはユーザーに見せて止まる。
    - 1 枚の請求書に何件もの請求が入っているときは、請求書(`invoice(id:)`)の `billings { contractId yearMonth { year month } }` をたどり、入っている請求それぞれに同じ値を付ける。
-4. 会計ソフトに連携したら、連携した請求に `会計連携: synced` を付ける。
-5. 残りを探す: `billings(month:)` を読み、`tags` の値が `unconfirmed` の請求を並べる。
+4. 会計ソフトに連携したら、連携した請求に 「会計連携」の「連携済み」を付ける。
+5. 残りを探す: `billings(month:)` を読み、`tags` の値が「未確認」の `value` の請求を並べる。
 
-実施の例:「報告書」(`waiting` 未提出 → `submitted` 提出済み、付ける先 `EXECUTION`)を作業の `executionTagKeyIds` に入れ、報告書が届いた実施に `setExecutionTagValues` で `submitted` を付ける。
+実施の例:「報告書」(未提出 → 提出済み、付ける先 `EXECUTION`)を作業の `executionTagKeyIds` に入れ、報告書が届いた実施に `setExecutionTagValues` で「提出済み」の `value` を付ける。
 
 ## ビュー(実施・請求の一覧を名前で引く)
 
@@ -180,7 +184,7 @@ mutation($input: CreateSavedWorkFilterInput!) {
 
 ```json
 {"input": {"name": "報告書待ち", "target": "EXECUTION_SCHEDULE",
-  "conditions": {"derivedTagValues": [{"tagKeyId": "報告書のキーの ID", "value": "waiting"}]},
+  "conditions": {"derivedTagValues": [{"tagKeyId": "報告書のキーの ID", "value": "「未提出」の value"}]},
   "display": {"itemKeys": [{"tagKeyId": "報告書のキーの ID"}, {"system": "FULFILLED"}],
     "groupByKey": {"tagKeyId": "報告書のキーの ID"}}}}
 ```
