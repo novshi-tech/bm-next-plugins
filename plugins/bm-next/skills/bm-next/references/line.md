@@ -18,6 +18,7 @@
 | 送る(`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`) | `platform.line-message.send`(社外に届く。push は月のメッセージ数を消費する)。添付を付けて送るにも `platform.shared-file.write` が要る(無いと `result` ではなく GraphQL のエラー `AUTH_NOT_AUTHORIZED` で返る) |
 | 連携(`lineLinkCandidates`、`linkLineAccountFromMessage`、`issueLineLinkCode`、`unlinkLineAccount`) | `platform.member.line-link.write` |
 | 公式アカウントの名前の確認(`myOrganizationLineBotInfo`) | `platform.organization.read` |
+| 清掃員用リッチメニューの確認(`myOrganizationLineStaffRichMenu`) | `platform.organization.read` と `platform.member.read` |
 
 組み込みのオーナーのロールにあるのは連携のスコープだけで、**読む・送るのスコープは入っていない。** 使うときは、それを付けたロールをビルメンNEXT で作ってキーの持ち主に割り当ててもらう。まず `myScopes` で確かめる。
 
@@ -156,5 +157,7 @@ python3 $BM/bm_next_graphql.py 'mutation($ids: [String!]!, $text: String, $key: 
 ## 組織の LINE の設定
 
 `myOrganization { settings { line { loginChannelId liffId messagingChannelId staffRichMenuId hasChannelAccessToken hasChannelSecret } } }` で設定の有無を、`myOrganizationLineBotInfo { result displayName basicId }` で公式アカウントの名前と ID を確かめられる。送れない・届かないときの切り分けに使う。
+
+清掃員用リッチメニュー(トーク画面の下の「作業報告」)は API で作るので、LINE の Official Account Manager には出ない。`myOrganizationLineStaffRichMenu { result richMenuId imageDataUrl memberLimitExceeded members { memberId name managementNo state } }` で、LINE に登録された画像(`imageDataUrl`、data URL)と、LINE を連携したメンバーそれぞれにメニューが出ているかを LINE に問い合わせて確かめられる。`state` は `ATTACHED`(出ている)、`NO_MENU`(出ていない。作業報告のリンクを一度開くか、連携をやり直すと出る)、`OTHER_MENU`(作り直す前の古いメニュー)、`UNKNOWN`(LINE に確かめられなかった)。`result` が `NOT_SET_UP` ならまだメニューが無い、`LINE_REJECTED` ならトークンが無効かメニューが LINE から消えている。1 回に確かめるのは 300 人まで(超えたら `memberLimitExceeded`)。画像は大きいので、要らなければ `imageDataUrl` を省く。
 
 チャネルの ID の設定(`updateOrganizationLineSettings`)、チャネルアクセストークンとシークレット(`updateOrganizationLineSecrets`)、清掃員用リッチメニュー(`setUpLineStaffRichMenu`)は組織の管理者の作業。**トークンとシークレットは Claude が受け取って設定しない**(会話に残る)。ユーザーにビルメンNEXT の画面で設定してもらう。

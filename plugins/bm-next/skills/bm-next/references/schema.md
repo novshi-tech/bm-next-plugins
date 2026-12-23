@@ -172,6 +172,14 @@ myOrganizationLineBotInfo: LineBotInfoPayload!
 
 必要な権限: 組織に所属していること、スコープ `platform.organization.read`
 
+## query myOrganizationLineStaffRichMenu
+
+```graphql
+myOrganizationLineStaffRichMenu: LineStaffRichMenuPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `platform.organization.read`、スコープ `platform.member.read`
+
 ## query oauthAuthorization
 
 ```graphql
@@ -2715,6 +2723,25 @@ messagingChannelId: String
 staffRichMenuId: String
 hasChannelAccessToken: Boolean!
 hasChannelSecret: Boolean!
+```
+
+## type LineStaffRichMenuMember
+
+```graphql
+memberId: String!
+name: String!
+managementNo: String
+state: LineStaffRichMenuState!
+```
+
+## type LineStaffRichMenuPayload
+
+```graphql
+result: LineStaffRichMenuResult!
+richMenuId: String
+imageDataUrl: String
+members: [LineStaffRichMenuMember!]!
+memberLimitExceeded: Boolean!
 ```
 
 ## type LineTalkSummary
@@ -5454,6 +5481,26 @@ LINE_UNAVAILABLE
 ```graphql
 INBOUND
 OUTBOUND
+```
+
+## enum LineStaffRichMenuResult
+
+```graphql
+SUCCESS
+NOT_SET_UP
+CHANNEL_ACCESS_TOKEN_NOT_CONFIGURED
+ENCRYPTION_NOT_CONFIGURED
+LINE_REJECTED
+LINE_UNAVAILABLE
+```
+
+## enum LineStaffRichMenuState
+
+```graphql
+ATTACHED
+OTHER_MENU
+NO_MENU
+UNKNOWN
 ```
 
 ## enum LinkLineAccountFromMessageResult
