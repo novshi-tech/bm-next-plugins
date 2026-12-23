@@ -992,6 +992,22 @@ setUpLineStaffRichMenu: SetUpLineStaffRichMenuPayload!
 
 必要な権限: 組織に所属していること、スコープ `platform.organization.write`
 
+## mutation updateLineStaffRichMenuRoles
+
+```graphql
+updateLineStaffRichMenuRoles(input: UpdateLineStaffRichMenuRolesInput!): UpdateLineStaffRichMenuRolesPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `platform.organization.write`
+
+## mutation applyLineStaffRichMenu
+
+```graphql
+applyLineStaffRichMenu: ApplyLineStaffRichMenuPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `platform.organization.write`
+
 ## mutation uploadSharedFile
 
 ```graphql
@@ -1841,6 +1857,14 @@ name: String!
 createdAt: DateTime!
 revokedAt: DateTime
 isRevoked: Boolean!
+```
+
+## type ApplyLineStaffRichMenuPayload
+
+```graphql
+result: ApplyLineStaffRichMenuResult!
+shownCount: Int!
+hiddenCount: Int!
 ```
 
 ## type AssignRolePayload
@@ -2721,6 +2745,7 @@ loginChannelId: String
 liffId: String
 messagingChannelId: String
 staffRichMenuId: String
+staffRichMenuRoleIds: [String!]!
 hasChannelAccessToken: Boolean!
 hasChannelSecret: Boolean!
 ```
@@ -2732,6 +2757,7 @@ memberId: String!
 name: String!
 managementNo: String
 state: LineStaffRichMenuState!
+shouldShow: Boolean!
 ```
 
 ## type LineStaffRichMenuPayload
@@ -3664,6 +3690,13 @@ absence: Absence!
 
 ```graphql
 adjustment: ExecutionScheduleAdjustment!
+```
+
+## type UpdateLineStaffRichMenuRolesPayload
+
+```graphql
+result: UpdateLineStaffRichMenuRolesResult!
+organization: Organization
 ```
 
 ## type UpdateMemberStatusPayload
@@ -4949,6 +4982,12 @@ enabledRoleIds: [String!]
 description: String
 ```
 
+## input UpdateLineStaffRichMenuRolesInput
+
+```graphql
+roleIds: [String!]!
+```
+
 ## input UpdateMemberInput
 
 ```graphql
@@ -5271,6 +5310,17 @@ OPEN_VISIT
 LOW
 MEDIUM
 HIGH
+```
+
+## enum ApplyLineStaffRichMenuResult
+
+```graphql
+SUCCESS
+NOT_SET_UP
+CHANNEL_ACCESS_TOKEN_NOT_CONFIGURED
+ENCRYPTION_NOT_CONFIGURED
+LINE_REJECTED
+LINE_UNAVAILABLE
 ```
 
 ## enum ApplyPolicy
@@ -5800,6 +5850,13 @@ ERROR
 SUCCESS
 MEMBER_NOT_FOUND
 NOT_LINKED
+```
+
+## enum UpdateLineStaffRichMenuRolesResult
+
+```graphql
+SUCCESS
+ROLE_NOT_FOUND
 ```
 
 ## enum UpdateOrganizationResult
