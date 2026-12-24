@@ -1,6 +1,6 @@
 ---
 name: bm-next
-description: ビルメンNEXT(ビルメンテナンス向けの業務プラットフォーム)の GraphQL API を API ゲートウェイ経由で操作する。業務(work)・1 回だけのスポットの作業と実施日・作業の休止期間(年末年始など)・割当(assignment)・不在・パートナー・実施月・月次の業務状況、施設・メーターと検針、組織・メンバー・ロール・API キー、System の組織からの顧客の組織の作成とその組織としての操作、LINE 公式アカウントのメッセージの受信の確認・受信した写真やファイルの取得・写真やファイルを添付した送信・連携済みメンバーへの一斉送信と LINE の友だちのメンバーへの連携、ファイルを置いて期限付きのリンクで社外に渡す共有ファイル、見積書・作業報告の写真などを取引先・作業・作業実施・契約に関連づけて置く作業のファイル、取引先との契約(請求項目・単価・支払条件)の台帳と月ごとの請求(対象期間・支払期日・明細・税額、1 枚にまとめる候補)・その月の金額の調整・請求書の発行(番号・ファイル)と出し直し・取り消し・協力会社から受け取った請求書の記録と契約との突き合わせ・契約を取引先の組織と共有して契約と請求書を相手に届ける・取引先から届いた契約の受け入れ・請求書の検索とまとめての取り出し、実施や月ごとの請求に付けて追う項目(報告書の提出・入金の確認・会計への連携など)の値と変えた記録、予定と請求の一覧を名前で引くビュー(数・表示する項目・分け方)などの検索、一覧の取得・集計、登録・更新と、検針表の Excel 帳票テンプレートの作成・登録・出力を扱う。「ビルメンNEXT の業務を一覧して」「今月の割当を集計して」「施設のメーター一覧を出して」「不在を登録して」「○○さんのスポット、受注したので作って」「スポットの日程を来週の火曜に決めて」「日程未定のスポットを見せて」「検針表のテンプレートを登録して」「LINE に来たメッセージを見せて」「LINE で送られてきた写真をメールで転送して」「この写真を LINE で送って」「この報告書を顧客にリンクで共有して」「この見積書を○○さんの取引先に置いて」「今日の作業の写真を上げて」「○○ビルの見積書を探して」「この清掃員に LINE で送って」「清掃員みんなに LINE で一斉送信して」「LINE の友だちをメンバーに結んで」「○○ビルの見積書を契約に置いて」「○○ビルの清掃の契約を登録して」「12 月の請求を見せて」「今月の請求書を作って」「12 月は年末の分を引いて」「請求書を出し直して」「協力会社から届いた請求書を記録して」「この請求書、契約の金額と合ってるか見て」「去年発行した請求書を探して」「今年度の請求書の控えをまとめて落として」「契約のない作業を探して」「入金を確認した請求に印を付けて」「会計に連携した請求を記録して」「入金がまだの請求を出して」「この契約を○○さんの組織と共有して」「届いた契約を見せて」「契約の共有をやめて」「報告書が出ていない実施を探して」「報告書待ちのビューを見せて」「未請求のビューを作って」「顧客の組織を作って」「この組織として作業を入れて」などの依頼で使う。
+description: ビルメンNEXT(ビルメンテナンス向けの業務プラットフォーム)の GraphQL API を API ゲートウェイ経由で操作する。業務(work)・1 回だけのスポットの作業と実施日・作業の休止期間(年末年始など)・割当(assignment)・不在・パートナー・実施月・月次の業務状況、施設・メーターと検針、組織・メンバー・ロール・API キー、System の組織からの顧客の組織の作成とその組織としての操作、LINE 公式アカウントのメッセージの受信の確認・受信した写真やファイルの取得・写真やファイルを添付した送信・連携済みメンバーへの一斉送信と LINE の友だちのメンバーへの連携、ファイルを置いて期限付きのリンクで社外に渡す共有ファイル、見積書・作業報告の写真などを取引先・作業・作業実施・契約に関連づけて置く作業のファイル、作業の中で社内や取引先の組織とやりとりする会話(メッセージの確認・返信・「確認しました」)、取引先との契約(請求項目・単価・支払条件)の台帳と月ごとの請求(対象期間・支払期日・明細・税額、1 枚にまとめる候補)・その月の金額の調整・請求書の発行(番号・ファイル)と出し直し・取り消し・協力会社から受け取った請求書の記録と契約との突き合わせ・契約を取引先の組織と共有して契約と請求書を相手に届ける・取引先から届いた契約の受け入れ・請求書の検索とまとめての取り出し、実施や月ごとの請求に付けて追う項目(報告書の提出・入金の確認・会計への連携など)の値と変えた記録、予定と請求の一覧を名前で引くビュー(数・表示する項目・分け方)などの検索、一覧の取得・集計、登録・更新と、検針表の Excel 帳票テンプレートの作成・登録・出力を扱う。「ビルメンNEXT の業務を一覧して」「今月の割当を集計して」「施設のメーター一覧を出して」「不在を登録して」「○○さんのスポット、受注したので作って」「スポットの日程を来週の火曜に決めて」「日程未定のスポットを見せて」「検針表のテンプレートを登録して」「LINE に来たメッセージを見せて」「LINE で送られてきた写真をメールで転送して」「この写真を LINE で送って」「この報告書を顧客にリンクで共有して」「この見積書を○○さんの取引先に置いて」「今日の作業の写真を上げて」「○○ビルの見積書を探して」「この清掃員に LINE で送って」「清掃員みんなに LINE で一斉送信して」「LINE の友だちをメンバーに結んで」「○○ビルの見積書を契約に置いて」「○○ビルの清掃の契約を登録して」「12 月の請求を見せて」「今月の請求書を作って」「12 月は年末の分を引いて」「請求書を出し直して」「協力会社から届いた請求書を記録して」「この請求書、契約の金額と合ってるか見て」「去年発行した請求書を探して」「今年度の請求書の控えをまとめて落として」「契約のない作業を探して」「入金を確認した請求に印を付けて」「会計に連携した請求を記録して」「入金がまだの請求を出して」「この契約を○○さんの組織と共有して」「届いた契約を見せて」「契約の共有をやめて」「報告書が出ていない実施を探して」「報告書待ちのビューを見せて」「未請求のビューを作って」「顧客の組織を作って」「この組織として作業を入れて」「未読のメッセージを見せて」「この作業の先月のやりとりを見せて」「協力会社にこの作業のことで連絡して」などの依頼で使う。
 ---
 
 # ビルメンNEXT API
@@ -56,6 +56,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 | LINE 公式アカウント | `lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
 | 共有ファイル・共有リンク | `uploadSharedFile`、`createFileShareLink`、`revokeFileShareLink`、`deleteSharedFile`、`sharedFiles`、`sharedFile` |
 | 作業のファイル | `uploadWorkFile`、`workFiles`、`workFile`、`updateWorkFile`、`relateWorkFile`、`unrelateWorkFile`、`setWorkFileSharing`、`deleteWorkFile`、`createWorkFileShareLink`、`revokeWorkFileShareLink` |
+| 作業の会話(メッセージ) | `workConversations`、`workConversationTabs`、`workMessages`、`workMessageRecipients`、`sendWorkMessage`、`acknowledgeWorkMessage`、`editWorkMessage`、`retractWorkMessage`、`markWorkConversationRead` |
 | 契約と月の請求 | `contracts`、`contract`、`createContract`、`updateContract`、`updateContractStatus`、`shareContract`、`endContractShare`、`spotContracts`、`scheduleSpotContract`、`createBillingMonth`、`billingMonth`、`billings`、`billing`、`worksWithoutContract` |
 | 請求の調整と請求書 | `setBillingAdjustment`、`deleteBillingAdjustment`、`billingAdjustment`、`nextInvoiceNumber`、`issueInvoice`、`recordReceivedInvoice`、`reissueInvoice`、`cancelInvoice`、`invoices`、`invoice`、REST の `/api/works/invoices/archive` |
 | Excel 帳票のテンプレート | `facilityReportTemplate`、`uploadFacilityReportTemplate`、`deleteFacilityReportTemplate` |
@@ -105,6 +106,14 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 ## 作業のファイル(取引先・作業・作業実施に関連づける)
 
 見積書・契約書・図面・作業報告の写真などを置き(`uploadWorkFile`、10MB まで)、取引先・作業・作業実施・契約に関連づける。画面の取引先・作業台帳・実施予定・契約の詳細に出て、ファイル名と説明で探せる(`workFiles`)。上げるときは中身を読んで、後から探せる一行の説明を付ける。作業・作業実施・契約への関連づけを「取引先と共有」にすると(`setWorkFileSharing`)、その作業・契約でつながった取引先の組織(元請け・協力会社)にも届く。つながっていない相手にはリンク(`createWorkFileShareLink`)で渡す。使う前に [references/work-files.md](references/work-files.md) を読む。仕事の記録として残すものはここに置き、LINE の添付は共有ファイルを使う。フォルダにたまった過去のファイルをまとめて取り込むときは、`file-import` スキルを使う。
+
+## 作業の会話(メッセージ)
+
+作業 × 実施月 × 相手ごとの会話を読み書きする。`partnerId` を省くと社内、渡すとその取引先の組織に届く。使う前に [references/messages.md](references/messages.md) を読む。
+
+- 未読は `workConversations(unreadOnly: true)`、会話の全文は `workMessages`。
+- **送る前に、相手の会社名(または「社内」)・宛先・本文の全文をユーザーに見せて確かめる。** 取引先に届いたものは、取り消しても本文が相手に残る。
+- 内容を確かめたことだけを伝えるときは、`acknowledgeWorkMessage`(「確認しました」)を使う。
 
 ## 契約と月の請求・請求書
 

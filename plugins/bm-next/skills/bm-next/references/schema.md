@@ -474,6 +474,38 @@ workFile(id: String!): WorkFile
 
 必要な権限: 組織に所属していること、スコープ `works.file.read`
 
+## query workMessages
+
+```graphql
+workMessages(workId: String! yearMonth: YearMonthInput partnerId: String): [WorkMessage!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.read`
+
+## query workConversationTabs
+
+```graphql
+workConversationTabs(workId: String! yearMonth: YearMonthInput): [WorkConversationTab!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.read`
+
+## query workConversations
+
+```graphql
+workConversations(unreadOnly: Boolean yearMonth: YearMonthInput first: Int): [WorkConversationEntry!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.read`
+
+## query workMessageRecipients
+
+```graphql
+workMessageRecipients(workId: String! partnerId: String): [WorkMessageRecipient!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.read`
+
 ## query absences
 
 ```graphql
@@ -1327,6 +1359,46 @@ revokeWorkFileShareLink(token: String!): SharedFileChangePayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.file.write`
+
+## mutation sendWorkMessage
+
+```graphql
+sendWorkMessage(input: SendWorkMessageInput!): WorkMessagePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.write`
+
+## mutation editWorkMessage
+
+```graphql
+editWorkMessage(input: EditWorkMessageInput!): WorkMessagePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.write`
+
+## mutation retractWorkMessage
+
+```graphql
+retractWorkMessage(input: RetractWorkMessageInput!): WorkMessagePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.write`
+
+## mutation acknowledgeWorkMessage
+
+```graphql
+acknowledgeWorkMessage(input: AcknowledgeWorkMessageInput!): WorkMessagePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.write`
+
+## mutation markWorkConversationRead
+
+```graphql
+markWorkConversationRead(input: MarkWorkConversationReadInput!): MarkWorkConversationReadPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.read`
 
 ## mutation createWork
 
@@ -2808,6 +2880,12 @@ expiresAt: DateTime!
 isExpired: Boolean!
 ```
 
+## type MarkWorkConversationReadPayload
+
+```graphql
+success: Boolean!
+```
+
 ## type MarkWorkSubmissionsReadPayload
 
 ```graphql
@@ -3137,6 +3215,7 @@ displayName: String
 id: String!
 name: String!
 status: GenericEntityStatus!
+contactMemberIds: [String!]!
 organizationLink: OrganizationLink
 workDefinitionSharingSummary: PartnerWorkDefinitionSharingSummary!
 ```
@@ -3755,6 +3834,8 @@ precautionsForResident: String
 assignmentFrames: [AssignmentFrame!]!
 origin: WorkOrigin
 executionTagKeyIds: [String!]!
+contactMemberIds: [String!]!
+messageMemberIds: [String!]!
 scheduledPersonMinutes: Int!
 todos: [TodoItem!]!
 hasTodos: Boolean!
@@ -3789,6 +3870,33 @@ retraction: ActivityRetracted
 warnings: [ActivityWarning!]!
 retracted: Boolean!
 timeSource: ActivityTimeSource!
+```
+
+## type WorkConversationEntry
+
+```graphql
+yearMonth: YearMonth
+partnerId: String
+executionDate: LocalDate
+isUnread: Boolean!
+lastMessageId: String!
+lastAuthorName: String!
+lastBody: String!
+lastSentAt: DateTime!
+workId: String!
+workName: String!
+partner: Partner
+```
+
+## type WorkConversationTab
+
+```graphql
+partnerId: String
+canSend: Boolean!
+splitsByDate: Boolean!
+entries: [WorkConversationEntry!]!
+previousYearMonth: YearMonth
+partner: Partner
 ```
 
 ## type WorkDefinitionSharingStatus
@@ -3860,6 +3968,75 @@ derivedTagValues: [WorkTagValue!]!
 isInvoiced: Boolean
 direction: ContractDirection
 hasContractor: Boolean
+```
+
+## type WorkMessage
+
+```graphql
+id: String!
+workId: String!
+yearMonth: YearMonth
+partnerId: String
+executionDate: LocalDate
+author: WorkMessageAuthor!
+to: [WorkMessageParticipant!]!
+body: String!
+source: WorkMessageSource!
+sentAt: DateTime!
+version: Int!
+revisions: [WorkMessageRevision!]!
+retractedAt: DateTime
+acknowledgements: [WorkMessageAcknowledgement!]!
+isUndelivered: Boolean!
+isReceived: Boolean!
+arrivedAt: DateTime!
+isMine: Boolean!
+canAcknowledge: Boolean!
+```
+
+## type WorkMessageAcknowledgement
+
+```graphql
+participantId: String!
+displayName: String!
+memberId: String
+at: DateTime!
+```
+
+## type WorkMessageAuthor
+
+```graphql
+participantId: String!
+displayName: String!
+memberId: String
+```
+
+## type WorkMessageParticipant
+
+```graphql
+participantId: String!
+displayName: String!
+memberId: String
+```
+
+## type WorkMessagePayload
+
+```graphql
+message: WorkMessage!
+```
+
+## type WorkMessageRecipient
+
+```graphql
+participant: WorkMessageParticipant!
+isDefault: Boolean!
+```
+
+## type WorkMessageRevision
+
+```graphql
+body: String!
+replacedAt: DateTime!
 ```
 
 ## type WorkOrigin
@@ -4049,6 +4226,12 @@ dates: [LocalDate!]!
 ```graphql
 token: String!
 partnerId: String
+```
+
+## input AcknowledgeWorkMessageInput
+
+```graphql
+id: String!
 ```
 
 ## input ActivityPatchInput
@@ -4442,6 +4625,13 @@ id: String!
 workId: String!
 ```
 
+## input EditWorkMessageInput
+
+```graphql
+id: String!
+body: String!
+```
+
 ## input EndContractShareInput
 
 ```graphql
@@ -4523,6 +4713,16 @@ lineUserId: String!
 liffId: String!
 idToken: String!
 code: String!
+```
+
+## input MarkWorkConversationReadInput
+
+```graphql
+workId: String!
+yearMonth: YearMonthInput
+partnerId: String
+executionDates: [LocalDate!]
+upTo: DateTime!
 ```
 
 ## input MarkWorkSubmissionsReadInput
@@ -4681,6 +4881,12 @@ targetId: String!
 reason: String!
 ```
 
+## input RetractWorkMessageInput
+
+```graphql
+id: String!
+```
+
 ## input RevokeApiKeyInput
 
 ```graphql
@@ -4745,6 +4951,17 @@ occurrences: [SpotOccurrenceInput!]!
 ```graphql
 workId: String!
 occurrences: [SpotOccurrenceInput!]!
+```
+
+## input SendWorkMessageInput
+
+```graphql
+workId: String!
+yearMonth: YearMonthInput
+partnerId: String
+executionDate: LocalDate
+body: String!
+to: [String!]
 ```
 
 ## input SetBillingAdjustmentInput
@@ -5043,6 +5260,7 @@ staffRichMenuId: String
 ```graphql
 id: String!
 name: String!
+contactMemberIds: [String!]
 ```
 
 ## input UpdatePartnerStatusInput
@@ -5095,6 +5313,8 @@ isHidden: Boolean
 spotWindow: SpotWindowInput
 tags: [WorkTagValueInput!]
 executionTagKeyIds: [String!]
+contactMemberIds: [String!]
+messageMemberIds: [String!]
 ```
 
 ## input UpdateWorkStatusInput
@@ -5942,6 +6162,14 @@ PARTNER
 WORK
 EXECUTION
 CONTRACT
+```
+
+## enum WorkMessageSource
+
+```graphql
+SCREEN
+API
+MAIL
 ```
 
 ## enum WorkPartnerSlot
