@@ -175,7 +175,7 @@ myOrganizationLineBotInfo: LineBotInfoPayload!
 ## query myOrganizationLineStaffRichMenu
 
 ```graphql
-myOrganizationLineStaffRichMenu: LineStaffRichMenuPayload!
+myOrganizationLineStaffRichMenu(roleIds: [String!]): LineStaffRichMenuPayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `platform.organization.read`、スコープ `platform.member.read`
