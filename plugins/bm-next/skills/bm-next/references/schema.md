@@ -3836,6 +3836,7 @@ origin: WorkOrigin
 executionTagKeyIds: [String!]!
 contactMemberIds: [String!]!
 messageMemberIds: [String!]!
+omitsMessageBodyInMail: Boolean!
 scheduledPersonMinutes: Int!
 todos: [TodoItem!]!
 hasTodos: Boolean!
@@ -5315,6 +5316,7 @@ tags: [WorkTagValueInput!]
 executionTagKeyIds: [String!]
 contactMemberIds: [String!]
 messageMemberIds: [String!]
+omitsMessageBodyInMail: Boolean
 ```
 
 ## input UpdateWorkStatusInput
