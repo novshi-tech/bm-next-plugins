@@ -3554,6 +3554,7 @@ authenticationMethod: AuthenticationMethods!
 accountRequirements: AccountRequirements!
 identifierRequirements: IdentifierRequirement!
 identifier: Identifier
+identifierRegistration: IdentifierRegistration!
 member: Member
 createdAt: DateTime!
 organization: Organization
@@ -5706,6 +5707,14 @@ ARCHIVED
 ```graphql
 SUCCESS
 INVALID_TRANSITION
+```
+
+## enum IdentifierRegistration
+
+```graphql
+NOT_NEEDED
+POSTPONABLE
+REQUIRED
 ```
 
 ## enum IdentifierRequirementPriority
