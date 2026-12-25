@@ -3309,6 +3309,15 @@ lastUsedAt: DateTime!
 id: String!
 ```
 
+## type PastWorkSchedule
+
+```graphql
+until: LocalDate!
+frequency: ScheduleFrequency!
+scheduleConstraint: ScheduleConstraint!
+allowFloatingTimeFrame: Boolean!
+```
+
 ## type PaymentTerms
 
 ```graphql
@@ -3917,6 +3926,8 @@ name: String!
 scheduleConstraint: ScheduleConstraint!
 frequency: ScheduleFrequency!
 allowFloatingTimeFrame: Boolean!
+pastSchedules: [PastWorkSchedule!]!
+scheduleEffectiveFrom: LocalDate
 spot: SpotSchedule
 precautionsForResident: String
 assignmentFrames: [AssignmentFrame!]!
@@ -5412,6 +5423,8 @@ name: String
 frequency: ScheduleFrequency
 scheduleConstraint: ScheduleConstraintInput
 allowFloatingTimeFrame: Boolean
+scheduleEffectiveFrom: LocalDate
+detachesRecords: Boolean
 precautionsForResident: String
 displayName: String
 isHidden: Boolean

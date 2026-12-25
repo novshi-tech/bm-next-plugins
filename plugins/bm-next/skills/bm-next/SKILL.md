@@ -91,13 +91,29 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 - 不定期にくり返す仕事は毎回別のスポットにする。前回のスポットを読み、名前・担当枠・時間帯・取引先・タグを写して `createWork` で作り、日程は空にする。
 - スポットと定期の切り替え(`updateWork` の `frequency`)は下書きのうちだけできる。
 
+## 定期の作業のスケジュールを変える(適用開始日)
+
+曜日・日にち・時間帯・頻度などのくり返しの条件は、**いつから変えるか(適用開始日)** と一緒に変える。適用開始日より前の実施は変更前の条件のまま残り、タグ・ファイル・作業報告・日付の調整も関連づいたまま残る。
+
+- 変える: `updateWork(input: { id, scheduleConstraint: { daysOfWeek: [{ dayOfWeek: TUESDAY }] }, scheduleEffectiveFrom: "2026-12-01" })`。
+- **変える前に、今の条件・`scheduleEffectiveFrom`・`pastSchedules` を読む。** 省いた条件には、最新の条件(`scheduleConstraint`)の値が入る。適用開始日が今の `scheduleEffectiveFrom` より前のときは、その日付の条件と最新の条件が違うので、`daysOfWeek`・`daysOfMonth`・`months`・`timeFrames`・`excludesNationalHolidays` などを省かずに全部渡す。
+- **頻度を変えるときは、前の頻度の条件が残らないように全部渡す。** 使わない条件は空にする: `months: []`、`daysOfMonth: []`、`daysOfWeek: []`、`timeFrames: []`、`byYears: { interval: 0, startYear: 0 }`(`null` は「今のまま」)。月次は `months` が空なら毎月。日次は曜日も日にちも空だと毎日の実施になる。
+- 適用開始日の決め方: 「来月から火曜に変えて」なら来月 1 日。「登録を間違えていたので直して」なら作業の開始日(`scheduleConstraint { startDate }`)で、過去の実施も作り直される(毎月・毎年の作業でも、開始日が 1 日でなくてよい)。`pastSchedules` は全部消えるので、空でないときは中身をユーザーに見せて確かめ、残す変更は、そのあと日付の古い順に登録し直す。どちらか分からないときはユーザーに確かめる。
+- 毎月・毎年の作業と頻度の変更は月の単位なので、月の 1 日を渡す(ほかの日は `WORK_SCHEDULE_EFFECTIVE_FROM_INVALID`)。日次の作業の中での変更は、月の途中からもできる。
+- 省くと、公開中の作業は翌日(月の単位なら翌月 1 日)から変わる。先の日付からの変更が登録済みなら、その条件を直す。登録済みの変更を遅らせるときは、同じ条件で新しい日付を渡す。下書きの作業は最初から変わる。
+- 適用開始日より先に登録していた変更は、新しい変更に置き換わる。
+- 読む: `work { frequency scheduleConstraint { ... } scheduleEffectiveFrom pastSchedules { until frequency scheduleConstraint { ... } } }`。`scheduleConstraint` は最新の条件で、適用開始日が先の日付なら、まだ始まっていない条件が返る。ある日付の条件は、`until` がその日付より後の最初の `pastSchedules`、なければ最新の条件。`until` の日は含まない。`pastSchedules` の中の開始日・終了日・休止期間は使わず、作業の値を見る。
+- 開始日・終了日・休止期間は作業全体に 1 つで、適用開始日は効かない。
+- 記録のある実施が消える変更は `WORK_SCHEDULE_DETACHES_RECORDS` の誤りになり、保存されない。`extensions.executions` に消える実施(`date`、日の決まらない実施は `year`・`month`)と、記録の数(`tags`・`files`・`activities`(作業報告)・`adjustments`(日付の調整))が入る。**一覧をユーザーに見せ、了承をもらってから** `detachesRecords: true` を付けて送り直す。適用開始日の間違いのこともあるので、まず日付を確かめる。
+- `WORK_SCHEDULE_CONFLICT` は、同時にほかの人がスケジュールを変えたとき。読み直してからやり直す。
+
 ## 作業の休止期間(年末年始など)
 
 作業ごとに、臨時に休む期間(年末年始・建物の休館など)を持てる。期間内の日付には実施予定が作られない。日付の決まらない月次・年次の予定には効かない。
 
 - 読む: `works` / `work` の `scheduleConstraint { excludedPeriods { name startDate endDate } }`。開始日・終了日を含む。
 - 変える: `updateWork(input: { ..., scheduleConstraint: { excludedPeriods: [{ name: "年末年始", startDate: "2026-12-29", endDate: "2027-01-03" }] } })`。`excludedPeriods` は**渡した内容で丸ごと置き換わる**(省くと今のまま、`[]` で全部消える)。足すときは、今の期間を読んでから新しい期間を加えたリストを渡す。`name` は 50 文字まで、終了日は開始日以降。
-- 何件もの作業にまとめて同じ期間を入れるときは、対象の作業(受信した作業・アーカイブ済みは除く)と期間をユーザーに見せて確認してから、1 件ずつ `updateWork` する。
+- 何件もの作業にまとめて同じ期間を入れるときは、対象の作業(受信した作業・アーカイブ済みは除く)と期間をユーザーに見せて確認してから、1 件ずつ `updateWork` する。期間内に記録のある実施があると `WORK_SCHEDULE_DETACHES_RECORDS` になるので、上の節のとおり一覧を見せて確かめる。
 
 ## 共有ファイル(期限付きのリンクで社外に渡す)
 
