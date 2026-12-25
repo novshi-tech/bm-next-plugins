@@ -274,6 +274,22 @@ member(id: String!): Member!
 
 必要な権限: 要認証、スコープ `platform.member.read`
 
+## query pushNotificationPublicKey
+
+```graphql
+pushNotificationPublicKey: String
+```
+
+必要な権限: 組織に所属していること
+
+## query myPushSubscriptions
+
+```graphql
+myPushSubscriptions: [PushSubscription!]!
+```
+
+必要な権限: 組織に所属していること
+
 ## query sharedFiles
 
 ```graphql
@@ -1039,6 +1055,38 @@ applyLineStaffRichMenu: ApplyLineStaffRichMenuPayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `platform.organization.write`
+
+## mutation registerPushSubscription
+
+```graphql
+registerPushSubscription(input: RegisterPushSubscriptionInput!): RegisterPushSubscriptionPayload!
+```
+
+必要な権限: 組織に所属していること
+
+## mutation confirmPushSubscription
+
+```graphql
+confirmPushSubscription(input: ConfirmPushSubscriptionInput!): ConfirmPushSubscriptionPayload!
+```
+
+必要な権限: 組織に所属していること
+
+## mutation removePushSubscription
+
+```graphql
+removePushSubscription(id: String!): RemovePushSubscriptionPayload!
+```
+
+必要な権限: 組織に所属していること
+
+## mutation sendTestPushNotification
+
+```graphql
+sendTestPushNotification(id: String!): SendTestPushNotificationPayload!
+```
+
+必要な権限: 組織に所属していること
 
 ## mutation uploadSharedFile
 
@@ -2138,6 +2186,13 @@ startYear: Int!
 
 ```graphql
 id: String!
+```
+
+## type ConfirmPushSubscriptionPayload
+
+```graphql
+result: ConfirmPushSubscriptionResult!
+subscription: PushSubscription
 ```
 
 ## type Contract
@@ -3275,6 +3330,19 @@ productCode: ProductCode!
 isUnlimited: Boolean!
 ```
 
+## type PushSubscription
+
+```graphql
+partitionKey: String!
+id: String!
+organizationId: String!
+memberId: String!
+app: String!
+deviceName: String!
+createdAt: DateTime!
+confirmedAt: DateTime!
+```
+
 ## type QueryResultOfAbsence
 
 ```graphql
@@ -3414,6 +3482,19 @@ clientSecret: String
 error: String
 ```
 
+## type RegisterPushSubscriptionPayload
+
+```graphql
+result: RegisterPushSubscriptionResult!
+subscription: PushSubscription
+```
+
+## type RemovePushSubscriptionPayload
+
+```graphql
+success: Boolean!
+```
+
 ## type RemoveRolePayload
 
 ```graphql
@@ -3544,6 +3625,12 @@ result: SendLineMessageResult!
 messageId: String
 eventId: String
 sentAt: DateTime
+```
+
+## type SendTestPushNotificationPayload
+
+```graphql
+result: SendTestPushNotificationResult!
 ```
 
 ## type Session
@@ -4320,6 +4407,12 @@ cancelUrl: String!
 meterId: String!
 ```
 
+## input ConfirmPushSubscriptionInput
+
+```graphql
+endpoint: String!
+```
+
 ## input ContractItemInput
 
 ```graphql
@@ -4834,6 +4927,16 @@ attestationResponse: String!  # JSON-serialized WebAuthn attestation response fr
 name: String!
 organizationId: String!
 redirectUris: [String!]!
+```
+
+## input RegisterPushSubscriptionInput
+
+```graphql
+app: String!
+endpoint: String!
+p256dh: String!
+auth: String!
+deviceName: String!
 ```
 
 ## input ReissueInvoiceInput
@@ -5617,6 +5720,14 @@ INITIALIZING
 INITIALIZED
 ```
 
+## enum ConfirmPushSubscriptionResult
+
+```graphql
+CONFIRMED
+NOT_FOUND
+REMOVED
+```
+
 ## enum ContractDirection
 
 ```graphql
@@ -5915,6 +6026,14 @@ SUCCEED
 VALIDATION_FAILED
 ```
 
+## enum RegisterPushSubscriptionResult
+
+```graphql
+SUCCESS
+INVALID_SUBSCRIPTION
+MEMBER_SESSION_REQUIRED
+```
+
 ## enum RevokeApiKeyResult
 
 ```graphql
@@ -5974,6 +6093,15 @@ LINE_REJECTED
 LINE_UNAVAILABLE
 INVALID_ATTACHMENT
 NOT_LINKED
+```
+
+## enum SendTestPushNotificationResult
+
+```graphql
+SUCCESS
+NOT_FOUND
+GONE
+FAILED
 ```
 
 ## enum SenderWorkSubmissionState
