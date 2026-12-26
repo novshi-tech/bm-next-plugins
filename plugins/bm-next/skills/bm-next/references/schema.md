@@ -1152,6 +1152,14 @@ scheduleSpotContract(input: ScheduleSpotContractInput!): ContractPayload!
 
 必要な権限: 組織に所属していること、スコープ `works.contract.write`
 
+## mutation reviseContract
+
+```graphql
+reviseContract(input: ReviseContractInput!): ReviseContractPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.contract.write`
+
 ## mutation shareContract
 
 ```graphql
@@ -3531,6 +3539,13 @@ event: ActivityRetracted!
 alreadyRecorded: Boolean!
 ```
 
+## type ReviseContractPayload
+
+```graphql
+previousContract: Contract!
+contract: Contract!
+```
+
 ## type RevokeApiKeyPayload
 
 ```graphql
@@ -5005,6 +5020,24 @@ reason: String!
 id: String!
 ```
 
+## input ReviseContractInput
+
+```graphql
+id: String!
+fromMonth: YearMonthInput
+name: String
+partnerId: String
+frequency: ScheduleFrequency
+scheduleConstraint: ScheduleConstraintInput
+paymentTerms: PaymentTermsInput
+invoiceSeparately: Boolean
+items: [ContractItemInput!]
+tags: [WorkTagValueInput!]
+billingTagKeyIds: [String!]
+internalNote: String
+share: Boolean
+```
+
 ## input RevokeApiKeyInput
 
 ```graphql
@@ -5062,6 +5095,7 @@ timeFrames: [TimeFrameInput!]!
 ```graphql
 contractId: String!
 occurrences: [SpotOccurrenceInput!]!
+changesPastBillings: Boolean
 ```
 
 ## input ScheduleSpotWorkInput
@@ -5302,6 +5336,7 @@ items: [ContractItemInput!]
 tags: [WorkTagValueInput!]
 billingTagKeyIds: [String!]
 internalNote: String
+changesPastBillings: Boolean
 ```
 
 ## input UpdateContractStatusInput
@@ -5309,6 +5344,7 @@ internalNote: String
 ```graphql
 id: String!
 status: GenericEntityStatus!
+changesPastBillings: Boolean
 ```
 
 ## input UpdateFacilityInput
