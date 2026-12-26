@@ -1480,6 +1480,14 @@ scheduleSpotWork(input: ScheduleSpotWorkInput!): WorkPayload!
 
 必要な権限: 組織に所属していること、スコープ `works.work.write`
 
+## mutation reflectWorkToPastMonths
+
+```graphql
+reflectWorkToPastMonths(input: ReflectWorkToPastMonthsInput!): WorkPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.work.write`
+
 ## mutation updateWorkStatus
 
 ```graphql
@@ -2508,6 +2516,7 @@ hasTodos: Boolean!
 work: Work
 clientPartner: Partner
 contractorPartner: Partner
+workTags: [WorkTag!]!
 tags: [WorkTag!]!
 tagAssignment: TagAssignment
 ```
@@ -4925,6 +4934,13 @@ performer: WorkerRefInput
 location: GeoPointInput
 visibility: ActivityVisibility! = INTERNAL
 isImport: Boolean! = false
+```
+
+## input ReflectWorkToPastMonthsInput
+
+```graphql
+workId: String!
+from: YearMonthInput!
 ```
 
 ## input RegisterAbsenceInput
