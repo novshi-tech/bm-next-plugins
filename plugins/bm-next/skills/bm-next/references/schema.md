@@ -1392,6 +1392,14 @@ setWorkFileSharing(input: SetWorkFileSharingInput!): WorkFilePayload!
 
 必要な権限: 組織に所属していること、スコープ `works.file.write`
 
+## mutation setWorkFileReportsToClient
+
+```graphql
+setWorkFileReportsToClient(input: SetWorkFileReportsToClientInput!): WorkFilePayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.file.write`
+
 ## mutation unrelateWorkFile
 
 ```graphql
@@ -1663,6 +1671,14 @@ submitWorkReports(input: SubmitWorkReportsInput!): SubmitWorkReportsPayload!
 ```
 
 必要な権限: 組織に所属していること、機能フラグ `works.sharing`、スコープ `works.submission.write`、スコープ `works.file.write`
+
+## mutation setWorkClientSubmission
+
+```graphql
+setWorkClientSubmission(input: SetWorkClientSubmissionInput!): WorkPayload!
+```
+
+必要な権限: 組織に所属していること、機能フラグ `works.sharing`、スコープ `works.submission.write`
 
 ## mutation withdrawWorkSubmission
 
@@ -3988,6 +4004,7 @@ scheduleEffectiveFrom: LocalDate
 spot: SpotSchedule
 precautionsForResident: String
 assignmentFrames: [AssignmentFrame!]!
+clientSubmission: WorkClientSubmission
 origin: WorkOrigin
 executionTagKeyIds: [String!]!
 contactMemberIds: [String!]!
@@ -4027,6 +4044,13 @@ retraction: ActivityRetracted
 warnings: [ActivityWarning!]!
 retracted: Boolean!
 timeSource: ActivityTimeSource!
+```
+
+## type WorkClientSubmission
+
+```graphql
+plan: WorkPlanSubmissionMode!
+file: WorkReportSubmission!
 ```
 
 ## type WorkConversationEntry
@@ -4111,6 +4135,7 @@ sharing: WorkFileSharing!
 relatedAt: DateTime!
 fromOrigin: Boolean!
 withdrawnAt: DateTime
+reportsToClient: Boolean!
 ```
 
 ## type WorkFilterConditions
@@ -4251,6 +4276,13 @@ files: [WorkReportFile!]!
 fileId: String!
 fileName: String!
 isSubmitted: Boolean!
+```
+
+## type WorkReportSubmission
+
+```graphql
+mode: WorkReportSubmissionMode!
+automaticFrom: DateTime
 ```
 
 ## type WorkReportSubmissionsPayload
@@ -5235,11 +5267,27 @@ workId: String!
 partnerId: String
 ```
 
+## input SetWorkClientSubmissionInput
+
+```graphql
+workId: String!
+plan: WorkPlanSubmissionMode
+file: WorkReportSubmissionMode
+```
+
 ## input SetWorkContractorPartnerInput
 
 ```graphql
 workId: String!
 partnerId: String
+```
+
+## input SetWorkFileReportsToClientInput
+
+```graphql
+fileId: String!
+target: WorkFileTargetInput!
+reportsToClient: Boolean!
 ```
 
 ## input SetWorkFileSharingInput
@@ -5647,6 +5695,7 @@ contentType: String
 description: String
 relations: [WorkFileTargetInput!]
 shareWithPartners: Boolean
+reportsToClient: Boolean
 ```
 
 ## input WithdrawWorkSubmissionInput
@@ -6471,6 +6520,13 @@ CLIENT
 CONTRACTOR
 ```
 
+## enum WorkPlanSubmissionMode
+
+```graphql
+MANUAL
+AUTOMATIC_CHANGES
+```
+
 ## enum WorkReportState
 
 ```graphql
@@ -6479,6 +6535,14 @@ UNSUBMITTED
 NOT_REPORTED
 SUBMITTED
 UPCOMING
+```
+
+## enum WorkReportSubmissionMode
+
+```graphql
+MANUAL
+AUTOMATIC
+OMITTED
 ```
 
 ## enum WorkSharingState

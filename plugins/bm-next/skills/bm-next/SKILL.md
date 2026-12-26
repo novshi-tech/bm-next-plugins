@@ -56,7 +56,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 | LINE 公式アカウント | `lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
 | 共有ファイル・共有リンク | `uploadSharedFile`、`createFileShareLink`、`revokeFileShareLink`、`deleteSharedFile`、`sharedFiles`、`sharedFile` |
 | 作業のファイル | `uploadWorkFile`、`workFiles`、`workFile`、`updateWorkFile`、`relateWorkFile`、`unrelateWorkFile`、`setWorkFileSharing`、`deleteWorkFile`、`createWorkFileShareLink`、`revokeWorkFileShareLink` |
-| 予定と報告の提出 | `workSubmissions`、`submitWorkMonth`、`withdrawWorkSubmission`、`workReportSubmissions`、`submitWorkReports` |
+| 予定と報告の提出 | `workSubmissions`、`submitWorkMonth`、`withdrawWorkSubmission`、`workReportSubmissions`、`submitWorkReports`、`setWorkClientSubmission`、`setWorkFileReportsToClient` |
 | 作業の会話(メッセージ) | `workConversations`、`workConversationTabs`、`workMessages`、`workMessageRecipients`、`sendWorkMessage`、`acknowledgeWorkMessage`、`editWorkMessage`、`retractWorkMessage`、`markWorkConversationRead` |
 | 契約と月の請求 | `contracts`、`contract`、`createContract`、`updateContract`、`updateContractStatus`、`reviseContract`、`shareContract`、`endContractShare`、`spotContracts`、`scheduleSpotContract`、`createBillingMonth`、`billingMonth`、`billings`、`billing`、`worksWithoutContract` |
 | 請求の調整と請求書 | `setBillingAdjustment`、`deleteBillingAdjustment`、`billingAdjustment`、`nextInvoiceNumber`、`issueInvoice`、`recordReceivedInvoice`、`reissueInvoice`、`cancelInvoice`、`invoices`、`invoice`、REST の `/api/works/invoices/archive` |
@@ -152,7 +152,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 
 ## 予定と報告の提出
 
-顧客の組織に、月ごとの作業予定(`submitWorkMonth`)と、実施の報告書などのファイル(`submitWorkReports`)を提出する。「1 月の予定を顧客に提出して」「まだ提出していない報告書はある?」のような依頼で使う。使う前に [references/submissions.md](references/submissions.md) を読む。提出した内容は相手の組織に残るので、提出の前に対象をユーザーに確認する。
+顧客の組織に、月ごとの作業予定(`submitWorkMonth`)と、実施の報告書などのファイル(`submitWorkReports`)を提出する。「1 月の予定を顧客に提出して」「まだ提出していない報告書はある?」のような依頼で使う。作業ごとに手動・自動・提出しないも設定できる(「この顧客の定期清掃は、ファイルを自動で提出して」)。使う前に [references/submissions.md](references/submissions.md) を読む。提出した内容は相手の組織に残るので、提出の前に対象をユーザーに確認する。
 
 ## 作業の会話(メッセージ)
 

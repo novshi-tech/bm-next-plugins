@@ -82,6 +82,7 @@ rm /tmp/upload-vars.json
 - `target` は作業(`WORK`)・作業実施(`EXECUTION`)・契約(`CONTRACT`)。取引先(`PARTNER`)への関連づけは共有にできない(`INVALID_TARGET`)。関連づいていなければ、関連づけてから共有にする
 - 届く先は、その作業でつながった相手すべて(作業の共有先と、受け取った作業の送り元)。**顧客だけに届けるなら `sharing: SHARED_WITH_CLIENT`**(協力会社には届かない。作業と作業実施だけで使え、契約では `INVALID_TARGET`)。実施の報告書を月ごとにまとめて顧客に提出するときは [submissions.md](submissions.md)。作業実施は、相手の側の同じ日の実施に関連づいて届く。契約は、契約を共有している相手の側の契約(共有した契約なら届け先、届いた契約なら送り元)に関連づいて届く([contracts.md](contracts.md) の「取引先の組織と共有する」)。契約の共有が続いていないあいだは届かず、共有を始めたときに届く。届くまで数秒〜数十秒かかる
 - 上げると同時に共有にするなら `uploadWorkFile` の `shareWithPartners: true`(作業・作業実施・契約への関連づけが共有になる)
+- **ファイルの提出を「自動」にした作業では、作業実施に関連づけるだけで、すぐ顧客に届く。** 上げる前に `work(id) { clientSubmission { file { mode } } }` を見る。`AUTOMATIC` なら、顧客に渡してよいファイルかをユーザーに確認し、社内用のファイルは `uploadWorkFile` の `reportsToClient: false` で上げる([submissions.md](submissions.md))
 - 届いたファイルは相手の組織のもの。`sharing: INTERNAL` に戻したり、関連づけを外したり、ファイルを消したりしても、相手には残り「送り元が取り下げた」と出る。**共有にする前に、ファイルと届く先(どの作業か)をユーザーに確認する**
 - 届いたファイルは `workFile { origin { receivedAt withdrawnAt } originPartner { name } }` で分かる。`relations { sharing fromOrigin withdrawnAt }` で、どの関連づけが共有中か・届いたものか・取り下げられたかが分かる
 - 届いたファイルを、さらに別の取引先に渡すかは受け取った側が決める(同じく `setWorkFileSharing`)。送り元の組織へは送り返さない
