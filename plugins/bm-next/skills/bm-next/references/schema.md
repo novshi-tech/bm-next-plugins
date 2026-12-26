@@ -666,6 +666,14 @@ workSubmissions(partnerId: String! yearMonth: YearMonthInput!): WorkSubmissionsP
 
 必要な権限: 組織に所属していること、機能フラグ `works.sharing`、スコープ `works.submission.read`
 
+## query workReportSubmissions
+
+```graphql
+workReportSubmissions(partnerId: String! yearMonth: YearMonthInput!): WorkReportSubmissionsPayload!
+```
+
+必要な権限: 組織に所属していること、機能フラグ `works.sharing`、スコープ `works.submission.read`、スコープ `works.file.read`
+
 ## query workVisits
 
 ```graphql
@@ -1647,6 +1655,14 @@ submitWorkMonth(input: SubmitWorkMonthInput!): SubmitWorkMonthPayload!
 ```
 
 必要な権限: 組織に所属していること、機能フラグ `works.sharing`、スコープ `works.submission.write`
+
+## mutation submitWorkReports
+
+```graphql
+submitWorkReports(input: SubmitWorkReportsInput!): SubmitWorkReportsPayload!
+```
+
+必要な権限: 組織に所属していること、機能フラグ `works.sharing`、スコープ `works.submission.write`、スコープ `works.file.write`
 
 ## mutation withdrawWorkSubmission
 
@@ -3783,6 +3799,22 @@ session: Session
 results: [WorkSubmissionResult!]!
 ```
 
+## type SubmitWorkReportResult
+
+```graphql
+workId: String!
+executionScheduleId: String!
+fileId: String!
+status: WorkSubmissionResultStatus!
+reason: String
+```
+
+## type SubmitWorkReportsPayload
+
+```graphql
+results: [SubmitWorkReportResult!]!
+```
+
 ## type Subscription
 
 ```graphql
@@ -4193,6 +4225,40 @@ exceeded: Boolean!
 isUnlimited: Boolean!
 ```
 
+## type WorkReportEntry
+
+```graphql
+workId: String!
+workName: String!
+state: WorkReportState!
+dueCount: Int!
+reportedCount: Int!
+executions: [WorkReportExecution!]!
+```
+
+## type WorkReportExecution
+
+```graphql
+executionScheduleId: String!
+schedule: Schedule!
+state: WorkReportState!
+files: [WorkReportFile!]!
+```
+
+## type WorkReportFile
+
+```graphql
+fileId: String!
+fileName: String!
+isSubmitted: Boolean!
+```
+
+## type WorkReportSubmissionsPayload
+
+```graphql
+entries: [WorkReportEntry!]!
+```
+
 ## type WorkSubmissionEntry
 
 ```graphql
@@ -4205,6 +4271,8 @@ version: Int
 submittedAt: DateTime
 senderState: SenderWorkSubmissionState
 isUnread: Boolean!
+currentSchedules: [Schedule!]!
+submittedSchedules: [Schedule!]!
 ```
 
 ## type WorkSubmissionResult
@@ -5264,6 +5332,21 @@ tax: Long!
 partnerId: String!
 yearMonth: YearMonthInput!
 workIds: [String!]
+```
+
+## input SubmitWorkReportItemInput
+
+```graphql
+workId: String!
+executionScheduleId: String!
+fileIds: [String!]!
+```
+
+## input SubmitWorkReportsInput
+
+```graphql
+partnerId: String!
+items: [SubmitWorkReportItemInput!]!
 ```
 
 ## input TimeFrameInput
@@ -6361,6 +6444,7 @@ STORAGE_NOT_CONFIGURED
 ```graphql
 INTERNAL
 SHARED_WITH_PARTNERS
+SHARED_WITH_CLIENT
 ```
 
 ## enum WorkFileTargetType
@@ -6385,6 +6469,16 @@ MAIL
 ```graphql
 CLIENT
 CONTRACTOR
+```
+
+## enum WorkReportState
+
+```graphql
+CHANGES_PENDING
+UNSUBMITTED
+NOT_REPORTED
+SUBMITTED
+UPCOMING
 ```
 
 ## enum WorkSharingState
