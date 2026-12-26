@@ -46,7 +46,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 | 実施・請求で追跡する項目の値 | `setExecutionTagValues`、`setBillingTagValues`、実施・請求の `tags`・`tagAssignment` |
 | ビュー(名前つきの予定・請求の一覧と数) | `savedWorkFilters`、`savedWorkFilterCounts`、`savedWorkFilterExecutionSchedules`、`savedWorkFilterBillings`、`createSavedWorkFilter`、`updateSavedWorkFilter` |
 | スポット(1 回だけの作業) | `spotWorks`、`createWork`(`frequency: ONCE`)、`scheduleSpotWork`、`updateWork`(`spotWindow`) |
-| 業務の割当 | `assignments`、`assignment`、`worker` |
+| 業務の割当 | `assignments`、`assignment`、`worker`、`createAssignment`、`updateAssignment`(適用開始日つき)、`deleteAssignment` |
 | 月次の実施状況 | `executionMonths`、`monthlyWorkStatuses`、`monthlyWorkStatus` |
 | 不在・祝日 | `absences`、`absencesByMonth`、`nationalHolidays` |
 | パートナー(取引先の組織) | `partners`、`organizationLinks` |
@@ -106,6 +106,21 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 - 開始日・終了日・休止期間は作業全体に 1 つで、適用開始日は効かない。
 - 記録のある実施が消える変更は `WORK_SCHEDULE_DETACHES_RECORDS` の誤りになり、保存されない。`extensions.executions` に消える実施(`date`、日の決まらない実施は `year`・`month`)と、記録の数(`tags`・`files`・`activities`(作業報告)・`adjustments`(日付の調整))が入る。**一覧をユーザーに見せ、了承をもらってから** `detachesRecords: true` を付けて送り直す。適用開始日の間違いのこともあるので、まず日付を確かめる。
 - `WORK_SCHEDULE_CONFLICT` は、同時にほかの人がスケジュールを変えたとき。読み直してからやり直す。
+
+## 割当を変える・終える(適用開始日)
+
+担当者・稼働日(曜日)・稼働時間帯も、**いつから変えるか(適用開始日)** と一緒に変える。適用開始日より前の実施には、変更前の担当者と担当時間が残る。
+
+- 変える: `updateAssignment(input: { id, organizationId, workId, assignmentFrameId, worker: { id, type: INTERNAL }, effectiveFrom: "2027-01-01" }) { assignment { id } endedAssignment { id } }`。変える前に `assignment(id)` で今の担当者・条件・期間を読む。省いた項目は今のまま。
+- **割当の ID が変わることがある。** 今の割当は適用開始日の前日で終わり(`endedAssignment`)、新しい割当(`assignment`)が適用開始日から始まる。続けて操作するときは `assignment` の ID を使う。`endedAssignment` が `null` なら、同じ割当を書き換えている。
+- 引き継ぎには `effectiveFrom` を使う。`scheduleConstraint { startDate }` は割当そのものの開始日で、後ろの日付にすると、それまでの担当者がいなくなる。
+- 適用開始日の決め方: 「来月から B さんに代えて」なら来月 1 日。「間違えて登録していたので直して」なら割当の開始日(`scheduleConstraint { startDate }`)で、割当の期間全体が変わる。どちらか分からないときはユーザーに確かめる。
+- 毎月・毎年の作業では月の 1 日を渡す。ほかの日や、割当の終了日より後は `ASSIGNMENT_EFFECTIVE_FROM_INVALID`。省くと翌日(毎月・毎年の作業は翌月 1 日)から変わり、作業のスケジュールの変更が先の日付で登録済みなら、その日付から変わる。
+- 作業の曜日を変えたら、その作業の割当(`assignments(workId)`)の `daysOfWeek` も見る。前の曜日だけを指定した割当は新しい実施日に当たらず欠員になるので、同じ適用開始日で割当も変える。
+- 「担当を外して」「辞めたので外して」は、いつまで担当したかを確かめて終了日を入れる: `updateAssignment(input: { ..., scheduleConstraint: { endDate: "2026-12-31" } })`。それまでの実施の担当者は残る。
+- `deleteAssignment(input: { id })` は、登録を間違えた割当を取り消すときに使う。過去の実施からも担当者が消える。
+- 昨日までの実施の担当者か担当時間が変わる変更と削除は `ASSIGNMENT_CHANGES_PAST` の誤りになり、保存されない。`extensions.executions` に、変わる実施(`date`、日の決まらない実施は `year`・`month`)と、変更前・変更後の担当者(`before`・`after`)が入る。**一覧をユーザーに見せ、了承をもらってから** `changesPast: true` を付けて送り直す。適用開始日や終了日の間違いのこともあるので、まず日付を確かめる。
+- `ASSIGNMENT_CONFLICT` は、同時にほかの人が割当を変えたとき。読み直してからやり直す。保存できたか分からない失敗(タイムアウトなど)のときも、先に `assignments(workId)` を読み直す。割当がもう分かれていれば、変更は保存されている。
 
 ## 作業の休止期間(年末年始など)
 

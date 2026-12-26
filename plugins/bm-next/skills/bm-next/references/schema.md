@@ -2025,6 +2025,7 @@ assignments(year: Int! month: Int!): QueryResultOfAssignment!
 
 ```graphql
 assignment: Assignment!
+endedAssignment: Assignment
 ```
 
 ## type Billing
@@ -4685,6 +4686,7 @@ effectiveUntil: LocalDate
 
 ```graphql
 id: String!
+changesPast: Boolean
 ```
 
 ## input DeleteBillingAdjustmentInput
@@ -5280,6 +5282,8 @@ workId: String!
 assignmentFrameId: String!
 worker: WorkerRefInput
 scheduleConstraint: ScheduleConstraintInput
+effectiveFrom: LocalDate
+changesPast: Boolean
 ```
 
 ## input UpdateContractInput
