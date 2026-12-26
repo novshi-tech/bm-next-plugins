@@ -66,7 +66,7 @@ mutation($input: SendWorkMessageInput!) {
 
 - `to` を省くと相手の窓口が宛先になる。指定するときは `workMessageRecipients(workId, partnerId)` の `participantId` を渡す。社内の会話で省くと、宛先なしになる
 - 宛先に選べるのは、会話を見られる人だけ(`works.message.read` のあるメンバー)
-- 宛先の人には、5 分ほどあとに通知メールが届く。続けて送ったものは 1 通にまとまり、その前に画面で読んだ人には届かない。宛先でない人には、画面に未読の印だけが付く
+- 宛先の人には、5 分ほどあとに通知メールが届く。「通知」でプッシュ通知を有効にした端末がある人には、1 分ほどでプッシュ通知が届き、30 分たっても読んでいなければメールも届く。続けて送ったものは 1 つにまとまり、その前に画面で読んだ人には届かない。宛先でない人には、画面に未読の印だけが付く
 - 本文は 10,000 字まで。見出し・箇条書き・表・リンクは Markdown で書ける
 - **`partnerId` を忘れると社内の会話に入り、付けると取引先に届く。** 送る前に input を見直す
 - 自動で送り直さない。タイムアウトしたときは、`workMessages` で届いているかを確かめてから送り直す
@@ -77,12 +77,12 @@ mutation($input: SendWorkMessageInput!) {
 - `acknowledgeWorkMessage(input: { id })`: 「確認しました」を返す。相手の画面にも、だれが確認したかが表示される。ユーザーが内容を確かめてから付ける(`canAcknowledge` が true のもの)
 - `editWorkMessage(input: { id, body })`・`retractWorkMessage(input: { id })`: 自分が送ったもの(`isMine`)だけ。編集前の本文は残り、相手にも見える。実行の前にユーザーに確かめる
 
-## 窓口・会話のメンバー・通知メール
+## 窓口・会話のメンバー・通知
 
 - 窓口(宛先を省いたメッセージが届く人): 作業ごとは `updateWork(input: { id, contactMemberIds })`、取引先ごとの既定は `updatePartner(input: { id, name, contactMemberIds })`(`name` には今の名前を渡す)
 - 会話のメンバー: `updateWork(input: { id, messageMemberIds })`。`[]` にすると、メッセージの閲覧権限を持つ全員に見える。給与や個人の情報を扱う作業では指定する
 - どちらも渡した一覧で丸ごと置き換わる
-- 通知メールの本文: `updateWork(input: { id, omitsMessageBodyInMail: true })` で、通知メールには送信者と会話へのリンクだけが載る。この作業から取引先に送ったメッセージの通知にも効く。`true` にする前に送ったものの通知には、取引先の側では本文が載る
+- 通知の本文: `updateWork(input: { id, omitsMessageBodyInMail: true })` で、通知メールとプッシュ通知には送信者と会話へのリンクだけが載る。この作業から取引先に送ったメッセージの通知にも効く。`true` にする前に送ったものの通知には、取引先の側では本文が載る
 
 ## エラー
 
