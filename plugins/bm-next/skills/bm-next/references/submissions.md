@@ -6,7 +6,7 @@
 
 ## 提出する内容の設定
 
-作業ごとに、手動で提出するか、自動で提出するかを設定できる。画面では作業台帳の「組織間連携」の「提出する内容」にあたる。
+作業ごとに、手動で提出するか、自動で提出するかを設定できる。画面では作業台帳の「取引先」の「提出する内容」にあたる。
 
 `work(id) { clientPartner { id name } clientSubmission { plan file { mode automaticFrom } } }`(`clientSubmission` は、顧客のいない作業では null)
 
@@ -40,12 +40,12 @@
 
 - `state`: `CHANGES_PENDING` 提出したあとにファイルが増えた、`UNSUBMITTED` 未提出、`NOT_REPORTED` 実施日を過ぎたがファイルがない、`SUBMITTED` 提出済み、`UPCOMING` 実施前。作業の `state` は、実施の状態のうちこの並びで先にあるもの
 - `dueCount` は当日までの実施の数、`reportedCount` はそのうちファイルのある数
-- ファイルごとに「顧客と共有」のオンとオフがあり(`relations { reportsToClient }`)、並ぶのはオンのものだけ。最初はオン。社内用のファイルは `setWorkFileReportsToClient(input: { fileId, target, reportsToClient: false })` でオフにする
+- ファイルごとに「顧客への提出対象」のオンとオフがあり(`relations { reportsToClient }`)、並ぶのはオンのものだけ。最初はオン。社内用のファイルは `setWorkFileReportsToClient(input: { fileId, target, reportsToClient: false })` でオフにする
 - 協力会社から届いたファイルも並ぶ。顧客に提出するかは自分の組織が決める
 
 `submitWorkReports(input: { partnerId, items: [{ workId, executionScheduleId, fileIds }] })` → `{ results { workId executionScheduleId fileId status reason } }`
 
 - **提出する前に、作業・実施日・ファイル名の一覧をユーザーに見せて確認する。** 提出したファイルは相手の組織に残り、あとでやめても「取り下げ」と表示されるだけになる
 - 提出したファイルは「顧客と共有」(`SHARED_WITH_CLIENT`)になり、顧客だけに届く。協力会社には届かない。届くまで数秒〜数十秒かかる
-- `reason`: `DefinitionNotShared` 作業を顧客と共有していない、`WorkNotSubmittable` この顧客に提出する作業ではない、`ReportOmitted` 作業の設定が「提出しない」、`FileNotRelated` ファイルがその実施に関連づいていない、`FileNotSubmittable` 提出できないファイル(顧客と共有がオフのもの、顧客から届いたもの、協力会社が取り下げたもの)
+- `reason`: `DefinitionNotShared` 作業を顧客と共有していない、`WorkNotSubmittable` この顧客に提出する作業ではない、`ReportOmitted` 作業の設定が「提出しない」、`FileNotRelated` ファイルがその実施に関連づいていない、`FileNotSubmittable` 提出できないファイル(提出対象がオフのもの、顧客から届いたもの、協力会社が取り下げたもの)
 - 必要なスコープは、読むのが `works.submission.read` と `works.file.read`、提出するのが `works.submission.write` と `works.file.write`

@@ -183,7 +183,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 
 ## タグと、実施・請求で追跡する項目
 
-タグのキーには付ける先(`target`: 作業 `WORK`・実施 `EXECUTION`・請求 `BILLING`・契約 `CONTRACT`)がある。作業に「実施で追跡する項目」(`executionTagKeyIds`)、契約に「請求で追跡する項目」(`billingTagKeyIds`)を宣言すると、実施ごと・月の請求ごとに値を付けて追える(報告書の提出、入金の確認、会計への連携など)。使う前に [references/tags.md](references/tags.md) を読む。
+タグのキーには付ける先(`target`: 作業 `WORK`・実施 `EXECUTION`・請求 `BILLING`・契約 `CONTRACT`)がある。作業に「実施のステータス項目」(`executionTagKeyIds`)、契約に「請求のステータス項目」(`billingTagKeyIds`)を宣言すると、実施ごと・月の請求ごとに値を付けて追える(報告書の提出、入金の確認、会計への連携など)。使う前に [references/tags.md](references/tags.md) を読む。
 
 - 値を変える: `setExecutionTagValues`(scope `works.schedule.adjust`)・`setBillingTagValues`(`works.contract.write`)。渡した項目だけが変わる。請求書に入った月も変えられる(金額は変わらない)。
 - 読む: 実施・請求の `tags`(宣言の順に全項目。値を付けていなければ最初の選択肢か空)。だれが・いつ・どこから(画面・API・打刻)変えたかは `tagAssignment { history }`。
