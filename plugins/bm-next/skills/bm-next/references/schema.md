@@ -477,7 +477,7 @@ overdueExecutions(date: LocalDate! asOf: DateTime graceMinutes: Int! = 15): [Ove
 ## query workFiles
 
 ```graphql
-workFiles(target: WorkFileTargetInput text: String first: Int unresolvedOnly: Boolean): [WorkFile!]!
+workFiles(target: WorkFileTargetInput text: String first: Int unresolvedOnly: Boolean unresolvedByAnyone: Boolean receivedOnly: Boolean): [WorkFile!]!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.file.read`
@@ -509,7 +509,7 @@ workConversationTabs(workId: String! yearMonth: YearMonthInput): [WorkConversati
 ## query workConversations
 
 ```graphql
-workConversations(unreadOnly: Boolean @deprecated(reason: "Use unresolvedOnly.") unresolvedOnly: Boolean yearMonth: YearMonthInput first: Int): [WorkConversationEntry!]!
+workConversations(unreadOnly: Boolean @deprecated(reason: "Use unresolvedOnly.") unresolvedOnly: Boolean unresolvedByAnyone: Boolean yearMonth: YearMonthInput first: Int): [WorkConversationEntry!]!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.message.read`
@@ -4090,6 +4090,10 @@ partnerId: String
 executionDate: LocalDate
 isUnread: Boolean!
 isUnresolved: Boolean!
+isUnresolvedByAnyone: Boolean!
+canResolve: Boolean!
+unresolvedMembers: [WorkMemberName!]!
+resolution: WorkResolution
 lastMessageId: String!
 lastAuthorName: String!
 lastBody: String!
@@ -4135,6 +4139,9 @@ origin: WorkFileOrigin
 relations: [WorkFileRelation!]!
 links: [FileShareLink!]!
 isUnresolved: Boolean!
+isUnresolvedByAnyone: Boolean!
+unresolvedMembers: [WorkMemberName!]!
+resolution: WorkResolution
 originPartner: Partner
 contentUrl: String
 ```
@@ -4167,6 +4174,8 @@ relatedAt: DateTime!
 fromOrigin: Boolean!
 withdrawnAt: DateTime
 reportsToClient: Boolean!
+workName: String
+schedule: Schedule
 ```
 
 ## type WorkFilterConditions
@@ -4181,6 +4190,13 @@ derivedTagValues: [WorkTagValue!]!
 isInvoiced: Boolean
 direction: ContractDirection
 hasContractor: Boolean
+```
+
+## type WorkMemberName
+
+```graphql
+memberId: String!
+name: String!
 ```
 
 ## type WorkMessage
@@ -4320,6 +4336,13 @@ automaticFrom: DateTime
 
 ```graphql
 entries: [WorkReportEntry!]!
+```
+
+## type WorkResolution
+
+```graphql
+member: WorkMemberName
+at: DateTime!
 ```
 
 ## type WorkSubmissionEntry

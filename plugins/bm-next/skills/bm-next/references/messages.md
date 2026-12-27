@@ -28,12 +28,15 @@
 ```graphql
 { workConversations(unresolvedOnly: true) {
     workId workName yearMonth { year month } partnerId partner { name } executionDate
-    isUnresolved lastAuthorName lastBody lastSentAt } }
+    isUnresolved canResolve unresolvedMembers { name } lastAuthorName lastBody lastSentAt } }
 ```
 
 - 新しい順に、月をまたいで返る。`unresolvedOnly` を省くと、対応済みと、自分に印の付いていない会話も含む。1 か月に絞るときは `yearMonth`
-- 「未対応」は自分に付いた印で、本人が解除するまで残る。画面や API で読んでも消えない(下の「対応済みにする」)
-- 印が付くのは宛先の人。宛先のないメッセージ(社内のものと、取引先から宛先なしで届いたもの)では、会話のメンバー。その設定がない作業では、会話を読めて作業台帳を編集できる人(`works.message.read` と `works.work.write`)
+- 「未対応」の印は、画面や API で読んでも消えない(下の「対応済みにする」)。印は 2 種類ある
+  - **個人の印**: 宛先に指定された人それぞれに付く。本人だけが解除できる
+  - **共通の印**: 宛先のない社内のメッセージ、取引先が宛先を変えずに窓口に送ったもの、宛先の人が自分の組織にいないものに、全員で 1 つ付く。だれか 1 人が対応すると、全員の分が消える。印が付くのは、窓口か会話のメンバー。その設定がない作業では、会話を読めて作業台帳を編集できる人(`works.message.read` と `works.work.write`)
+- 他のユーザーの分も含めて探すときは `unresolvedByAnyone: true`。`unresolvedMembers` で、だれの対応が残っているかが分かる。「だれの対応が止まっている?」「休んでいる人の分を見せて」で使う
+- `canResolve` は、自分が「対応済みにする」と消える印があるか。`resolution { member { name } at }` で、最後に対応した人と時刻が分かる(未対応なら null)
 - 返事が必要か、確認だけでよいかは、`workMessages` で経緯を読んで判断する
 - `lastBody` は先頭だけ。全文は `workMessages` で読む
 
@@ -52,7 +55,7 @@ query($workId: String!, $ym: YearMonthInput, $partnerId: String) {
 
 ## 対応済みにする
 
-「未対応」の印は、次のどれかで消える。消えるのは自分の印だけ。
+「未対応」の印は、次のどれかで消える。消えるのは自分の個人の印と、その会話の共通の印。ほかの人の個人の印は残る。共通の印は、自分に付いていなくても(`canResolve` が true なら)解除できる。
 
 - `resolveWorkConversation`: `upTo` までの印を解除する。相手には伝わらない
 - 返信する: 同じ会話(`DAILY` の作業では同じ実施日)の、返信より前の印が一緒に消える
@@ -87,7 +90,7 @@ mutation($input: SendWorkMessageInput!) {
 {"input": {"workId": "...", "yearMonth": {"year": 2026, "month": 12}, "partnerId": "...", "body": "..."}}
 ```
 
-- `to` を省くと相手の窓口が宛先になる。指定するときは `workMessageRecipients(workId, partnerId)` の `participantId` を渡す。社内の会話で省くと、宛先なしになる
+- `to` を省くと相手の窓口が宛先になる。指定するときは `workMessageRecipients(workId, partnerId)` の `participantId` を渡す。社内の会話で省くと、宛先なしになる。**全員に確認してほしい連絡は、宛先に全員を指定する**(宛先なしでは、だれか 1 人の対応で全員の印が消える)
 - 宛先に選べるのは、会話を見られる人だけ(`works.message.read` のあるメンバー)
 - 宛先の人には、5 分ほどあとに通知メールが届く。「通知」でプッシュ通知を有効にした端末がある人には、1 分ほどでプッシュ通知が届き、30 分たっても読んでいなければメールも届く。続けて送ったものは 1 つにまとまり、その前に画面で読んだ人には届かない。宛先でない人には通知も「未対応」の印も付かない(社内の会話で宛先を省いたときの印は「読む」のとおり)
 - 本文は 10,000 字まで。見出し・箇条書き・表・リンクは Markdown で書ける

@@ -65,6 +65,8 @@ rm /tmp/upload-vars.json
 - `workFiles(text: "見積", first: 50)`: ファイル名・説明で探す(`target` と一緒に使ってもよい)
 - `workFile(id:)` で 1 つ。`relations { targetType partnerId workId executionScheduleId relatedAt }` で関連づけ先を見る
 - `workFiles(unresolvedOnly: true) { id fileName isUnresolved uploadedAt originPartner { name } relations { workId executionScheduleId } }`: 取引先から届いて、自分に「未対応」の印が付いているもの(下の「対応済みにする」)
+- `workFiles(receivedOnly: true)`: 取引先から作業・作業実施に届いたもの(対応済みを含む)。`relations { workName schedule { year month day } }` で、どの作業のいつの実施かが分かる
+- `workFiles(unresolvedByAnyone: true) { ... unresolvedMembers { name } }`: 窓口のだれかに印が残っているもの。`resolution { member { name } at }` は、対応済みにした人と時刻
 - 中身は `contentUrl`(10 分で切れる署名付き URL)から認証なしで落とす。社外に渡すものではない
 
 ## 直す・関連づける・外す・消す
@@ -90,11 +92,11 @@ rm /tmp/upload-vars.json
 
 ## 対応済みにする
 
-取引先から届いたファイルには、届いた時点の窓口(決め方は会話と同じ。[messages.md](messages.md) の「窓口」)のうち、ファイルを読める人に「未対応」の印が付く。画面や API で読んでも消えず、本人が解除するまで残る。契約だけに届いたファイルには付かない。
+取引先から届いたファイルには、届いた時点の窓口(決め方は会話と同じ。[messages.md](messages.md) の「窓口」)のうち、ファイルを読める人に「未対応」の印が付く。画面や API で読んでも消えない。印は共通で、だれか 1 人が解除すると全員の分が消える。契約だけに届いたファイルには付かない。
 
 `resolveWorkFiles(input: { fileIds })` → `{ result resolvedFileIds }`
 
-- 解除するのは自分の印だけ。ほかの人の印は残り、相手には伝わらない。一度に 200 個まで
+- ファイルを読める人なら、印が付いていなくても解除できる。**ほかの人の印も消える**ので、ほかの人が対応中でないかも確かめる。相手には伝わらない。一度に 200 個まで
 - **ユーザーが対応を決めたあとに解除する。** 読んで要約しただけでは解除しない。まとめて解除するときは、対象の一覧をユーザーに見せて確かめる
 - 届いた報告書を顧客に提出しても、印は自動では消えない。提出が済んだら、続けて解除してよいかを確かめる
 - 「未対応のものを見せて」と聞かれたら、会話(`workConversations(unresolvedOnly: true)`)も一緒に確かめる
