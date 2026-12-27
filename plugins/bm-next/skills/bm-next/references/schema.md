@@ -509,7 +509,7 @@ workConversationTabs(workId: String! yearMonth: YearMonthInput): [WorkConversati
 ## query workConversations
 
 ```graphql
-workConversations(unreadOnly: Boolean yearMonth: YearMonthInput first: Int): [WorkConversationEntry!]!
+workConversations(unreadOnly: Boolean @deprecated(reason: "Use unresolvedOnly.") unresolvedOnly: Boolean yearMonth: YearMonthInput first: Int): [WorkConversationEntry!]!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.message.read`
@@ -1468,6 +1468,14 @@ acknowledgeWorkMessage(input: AcknowledgeWorkMessageInput!): WorkMessagePayload!
 
 ```graphql
 markWorkConversationRead(input: MarkWorkConversationReadInput!): MarkWorkConversationReadPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.message.read`
+
+## mutation resolveWorkConversation
+
+```graphql
+resolveWorkConversation(input: ResolveWorkConversationInput!): ResolveWorkConversationPayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.message.read`
@@ -3573,6 +3581,12 @@ sharedCount: Int!
 failedCount: Int!
 ```
 
+## type ResolveWorkConversationPayload
+
+```graphql
+success: Boolean!
+```
+
 ## type RetractWorkActivityPayload
 
 ```graphql
@@ -4060,6 +4074,7 @@ yearMonth: YearMonth
 partnerId: String
 executionDate: LocalDate
 isUnread: Boolean!
+isUnresolved: Boolean!
 lastMessageId: String!
 lastAuthorName: String!
 lastBody: String!
@@ -5114,6 +5129,16 @@ roleId: String!
 
 ```graphql
 partnerId: String!
+```
+
+## input ResolveWorkConversationInput
+
+```graphql
+workId: String!
+yearMonth: YearMonthInput
+partnerId: String
+executionDates: [LocalDate!]
+upTo: DateTime!
 ```
 
 ## input RetireWorkTagKeyInput
