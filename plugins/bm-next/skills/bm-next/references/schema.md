@@ -477,7 +477,7 @@ overdueExecutions(date: LocalDate! asOf: DateTime graceMinutes: Int! = 15): [Ove
 ## query workFiles
 
 ```graphql
-workFiles(target: WorkFileTargetInput text: String first: Int): [WorkFile!]!
+workFiles(target: WorkFileTargetInput text: String first: Int unresolvedOnly: Boolean): [WorkFile!]!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.file.read`
@@ -1407,6 +1407,14 @@ unrelateWorkFile(input: UnrelateWorkFileInput!): WorkFilePayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.file.write`
+
+## mutation resolveWorkFiles
+
+```graphql
+resolveWorkFiles(input: ResolveWorkFilesInput!): ResolveWorkFilesPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `works.file.read`
 
 ## mutation deleteWorkFile
 
@@ -3587,6 +3595,13 @@ failedCount: Int!
 success: Boolean!
 ```
 
+## type ResolveWorkFilesPayload
+
+```graphql
+result: WorkFileResult!
+resolvedFileIds: [String!]!
+```
+
 ## type RetractWorkActivityPayload
 
 ```graphql
@@ -4119,6 +4134,7 @@ uploadedAt: DateTime!
 origin: WorkFileOrigin
 relations: [WorkFileRelation!]!
 links: [FileShareLink!]!
+isUnresolved: Boolean!
 originPartner: Partner
 contentUrl: String
 ```
@@ -5139,6 +5155,12 @@ yearMonth: YearMonthInput
 partnerId: String
 executionDates: [LocalDate!]
 upTo: DateTime!
+```
+
+## input ResolveWorkFilesInput
+
+```graphql
+fileIds: [String!]!
 ```
 
 ## input RetireWorkTagKeyInput
@@ -6511,6 +6533,8 @@ INVALID_TARGET
 TARGET_NOT_FOUND
 FILE_NOT_FOUND
 STORAGE_NOT_CONFIGURED
+MEMBER_SESSION_REQUIRED
+TOO_MANY
 ```
 
 ## enum WorkFileSharing

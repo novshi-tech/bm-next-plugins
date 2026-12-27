@@ -8,7 +8,7 @@ LINE で送る添付は、これとは別の共有ファイル([shared-files.md]
 
 | 操作 | スコープ |
 |---|---|
-| 読む(`workFiles`、`workFile`、`links`、`contentUrl`) | `works.file.read` |
+| 読む(`workFiles`、`workFile`、`links`、`contentUrl`)・対応済みにする | `works.file.read` |
 | 上げる・直す・関連づける・外す・消す・リンクの発行と取り消し | `works.file.write`(リンクは社外公開になる) |
 | 契約(`CONTRACT`)に関連づける・外す・契約で引く | 上に加えて `works.contract.read`(ないと `AUTH_NOT_AUTHORIZED`) |
 
@@ -64,6 +64,7 @@ rm /tmp/upload-vars.json
 - `workFiles(target: { targetType: WORK, workId: "..." }, first: 50)`: その先に関連づいたもの。新しい順
 - `workFiles(text: "見積", first: 50)`: ファイル名・説明で探す(`target` と一緒に使ってもよい)
 - `workFile(id:)` で 1 つ。`relations { targetType partnerId workId executionScheduleId relatedAt }` で関連づけ先を見る
+- `workFiles(unresolvedOnly: true) { id fileName isUnresolved uploadedAt originPartner { name } relations { workId executionScheduleId } }`: 取引先から届いて、自分に「未対応」の印が付いているもの(下の「対応済みにする」)
 - 中身は `contentUrl`(10 分で切れる署名付き URL)から認証なしで落とす。社外に渡すものではない
 
 ## 直す・関連づける・外す・消す
@@ -86,6 +87,18 @@ rm /tmp/upload-vars.json
 - 届いたファイルは相手の組織のもの。`sharing: INTERNAL` に戻したり、関連づけを外したり、ファイルを消したりしても、相手には残り「送り元が取り下げた」と出る。**共有にする前に、ファイルと届く先(どの作業か)をユーザーに確認する**
 - 届いたファイルは `workFile { origin { receivedAt withdrawnAt } originPartner { name } }` で分かる。`relations { sharing fromOrigin withdrawnAt }` で、どの関連づけが共有中か・届いたものか・取り下げられたかが分かる
 - 届いたファイルを、さらに別の取引先に渡すかは受け取った側が決める(同じく `setWorkFileSharing`)。送り元の組織へは送り返さない
+
+## 対応済みにする
+
+取引先から届いたファイルには、届いた時点の窓口(決め方は会話と同じ。[messages.md](messages.md) の「窓口」)のうち、ファイルを読める人に「未対応」の印が付く。画面や API で読んでも消えず、本人が解除するまで残る。契約だけに届いたファイルには付かない。
+
+`resolveWorkFiles(input: { fileIds })` → `{ result resolvedFileIds }`
+
+- 解除するのは自分の印だけ。ほかの人の印は残り、相手には伝わらない。一度に 200 個まで
+- **ユーザーが対応を決めたあとに解除する。** 読んで要約しただけでは解除しない。まとめて解除するときは、対象の一覧をユーザーに見せて確かめる
+- 届いた報告書を顧客に提出しても、印は自動では消えない。提出が済んだら、続けて解除してよいかを確かめる
+- 「未対応のものを見せて」と聞かれたら、会話(`workConversations(unresolvedOnly: true)`)も一緒に確かめる
+- `result` が `MEMBER_SESSION_REQUIRED` なら、本人としての操作でない(`--act-as` では解除できない)。`TOO_MANY` なら数を分ける
 
 ## 社外に渡す
 
