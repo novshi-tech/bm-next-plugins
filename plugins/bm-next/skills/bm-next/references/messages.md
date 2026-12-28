@@ -38,6 +38,7 @@
 - 他のユーザーの分も含めて探すときは `unresolvedByAnyone: true`。`unresolvedMembers` で、だれの対応が残っているかが分かる。「だれの対応が止まっている?」「休んでいる人の分を見せて」で使う
 - `canResolve` は、自分が「対応済みにする」と消える印があるか。`resolution { member { name } at }` で、最後に対応した人と時刻が分かる(未対応なら null)
 - 返事が必要か、確認だけでよいかは、`workMessages` で経緯を読んで判断する
+- すべてのメッセージを取り消した会話は、一覧に入らない(`workMessages` では読める)
 - `lastBody` は先頭だけ。全文は `workMessages` で読む
 
 会話を読む:
