@@ -53,7 +53,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 | 施設・メーター・検針 | `facilities`、`facility`、`meters`、`meterChanges` |
 | メンバー・ロール・API キー | `members`、`roles`、`myApiKeys` |
 | 顧客の組織を作る・探す(System 組織のキーだけ) | `createCustomerOrganization`、`organizations` |
-| LINE 公式アカウント | `lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
+| LINE 公式アカウント | `personConversations`、`personConversation`、`resolvePersonConversation`、`lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
 | 共有ファイル・共有リンク | `uploadSharedFile`、`createFileShareLink`、`revokeFileShareLink`、`deleteSharedFile`、`sharedFiles`、`sharedFile` |
 | 作業のファイル | `uploadWorkFile`、`workFiles`、`workFile`、`updateWorkFile`、`relateWorkFile`、`unrelateWorkFile`、`setWorkFileSharing`、`resolveWorkFiles`、`deleteWorkFile`、`createWorkFileShareLink`、`revokeWorkFileShareLink` |
 | 予定と報告の提出 | `workSubmissions`、`submitWorkMonth`、`withdrawWorkSubmission`、`workReportSubmissions`、`submitWorkReports`、`setWorkClientSubmission`、`setWorkFileReportsToClient` |
@@ -68,6 +68,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 
 - 読む・送るには `platform.line-message.read` / `.send` のスコープが要る。組み込みのオーナーのロールには入っていない。
 - `lineEvents` は `endCursor` と `hasMore` で続きを読む形なので、`bm_next_all.py` は使えない。
+- 返信していない人は `personConversations(unresolvedOnly: true)`(画面の「受信」に並ぶ LINE と同じ)。「未対応」の印は組織で共通で、`sendLineMessage` で返信すると消える。返信せずに済んだものは、ユーザーに確かめてから `resolvePersonConversation` で対応済みにする。
 - 送る宛先は LINE の userId(`U...`)。送る前に宛先・本文・添付(ファイル名)をユーザーに確認し、`retryKey` に UUID を渡す。失敗も `result` の enum で返る。
 - LINE の管理画面から返した分は原本に残らない。
 - 受信した画像・ファイルは `contentUrl`(10 分で切れる署名付き URL)から認証なしで落とす。メールで転送するときは URL を貼らずに添付する。
@@ -158,7 +159,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 
 作業 × 実施月 × 相手ごとの会話を読み書きする。`partnerId` を省くと社内、渡すとその取引先の組織に届く。使う前に [references/messages.md](references/messages.md) を読む。
 
-- 自分の未対応は `workConversations(unresolvedOnly: true)`、ほかの人の分も含めるなら `unresolvedByAnyone: true`(画面の「受信」と同じ一覧)、会話の全文は `workMessages`。取引先から届いたファイルの未対応は `workFiles(unresolvedOnly: true)`([work-files.md](references/work-files.md) の「対応済みにする」)。
+- 自分の未対応は `workConversations(unresolvedOnly: true)`、ほかの人の分も含めるなら `unresolvedByAnyone: true`(画面の「受信」に並ぶ会話と同じ)、会話の全文は `workMessages`。取引先から届いたファイルの未対応は `workFiles(unresolvedOnly: true)`([work-files.md](references/work-files.md) の「対応済みにする」)。「受信」全体を確かめるときは、LINE の `personConversations(unresolvedOnly: true)` も読む。
 - **送る前に、相手の会社名(または「社内」)・宛先・本文の全文をユーザーに見せて確かめる。** 間違えて送ったものは `retractWorkMessage` で取り消せる(両社の画面から本文が消え、取り消したことだけが残る。元に戻せない)。送信済みの通知メールは残る。内容の訂正には、前の本文が残る `editWorkMessage` を使う。
 - 内容を確かめたことだけを伝えるときは、`acknowledgeWorkMessage`(「確認しました」)を使う。
 

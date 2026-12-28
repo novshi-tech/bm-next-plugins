@@ -204,6 +204,22 @@ myOAuthGrants: [OAuthGrant!]!
 
 必要な権限: 組織に所属していること
 
+## query personConversations
+
+```graphql
+personConversations(unresolvedOnly: Boolean search: String first: Int): [PersonConversationEntry!]!
+```
+
+必要な権限: 組織に所属していること、スコープ `platform.line-message.read`
+
+## query personConversation
+
+```graphql
+personConversation(id: String!): PersonConversationEntry
+```
+
+必要な権限: 組織に所属していること、スコープ `platform.line-message.read`
+
 ## query session
 
 ```graphql
@@ -1063,6 +1079,14 @@ applyLineStaffRichMenu: ApplyLineStaffRichMenuPayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `platform.organization.write`
+
+## mutation resolvePersonConversation
+
+```graphql
+resolvePersonConversation(input: ResolvePersonConversationInput!): ResolvePersonConversationPayload!
+```
+
+必要な権限: 組織に所属していること、スコープ `platform.line-message.read`
 
 ## mutation registerPushSubscription
 
@@ -2895,6 +2919,7 @@ displayName: String
 memberId: String
 memberName: String
 sentByMemberId: String
+isBroadcast: Boolean!
 contentUrl: String
 ```
 
@@ -3392,6 +3417,45 @@ paymentMonthOffset: Int!
 paymentDay: Int!
 ```
 
+## type PersonConversationEntry
+
+```graphql
+id: String!
+channel: PersonConversationChannel!
+to: String
+sourceType: String!
+member: PersonConversationMember
+managementNo: String
+displayName: String
+lastMessage: PersonConversationMessage!
+isUnresolved: Boolean!
+resolution: PersonConversationResolved
+```
+
+## type PersonConversationMember
+
+```graphql
+memberId: String!
+name: String!
+```
+
+## type PersonConversationMessage
+
+```graphql
+eventId: String!
+cursor: String!
+direction: LineEventDirection!
+preview: String!
+at: DateTime!
+```
+
+## type PersonConversationResolved
+
+```graphql
+member: PersonConversationMember
+at: DateTime!
+```
+
 ## type PhotoPayload
 
 ```graphql
@@ -3587,6 +3651,13 @@ removed: Boolean!
 ```graphql
 sharedCount: Int!
 failedCount: Int!
+```
+
+## type ResolvePersonConversationPayload
+
+```graphql
+result: ResolvePersonConversationResult!
+isUnresolved: Boolean!
 ```
 
 ## type ResolveWorkConversationPayload
@@ -5170,6 +5241,13 @@ roleId: String!
 partnerId: String!
 ```
 
+## input ResolvePersonConversationInput
+
+```graphql
+id: String!
+upTo: String!
+```
+
 ## input ResolveWorkConversationInput
 
 ```graphql
@@ -6275,6 +6353,13 @@ SUCCEEDED
 FAILED
 ```
 
+## enum PersonConversationChannel
+
+```graphql
+UNKNOWN
+LINE
+```
+
 ## enum Product
 
 ```graphql
@@ -6302,6 +6387,14 @@ VALIDATION_FAILED
 ```graphql
 SUCCESS
 INVALID_SUBSCRIPTION
+MEMBER_SESSION_REQUIRED
+```
+
+## enum ResolvePersonConversationResult
+
+```graphql
+SUCCESS
+NOT_FOUND
 MEMBER_SESSION_REQUIRED
 ```
 

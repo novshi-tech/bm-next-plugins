@@ -14,7 +14,7 @@
 
 | 操作 | スコープ |
 |---|---|
-| 読む(`lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`contentUrl`) | `platform.line-message.read`(友だちの表示名と本文を含む) |
+| 読む(`lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`personConversations`、`personConversation`、`contentUrl`)と、対応済みにする(`resolvePersonConversation`) | `platform.line-message.read`(友だちの表示名と本文を含む) |
 | 送る(`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`) | `platform.line-message.send`(社外に届く。push は月のメッセージ数を消費する)。添付を付けて送るにも `platform.shared-file.write` が要る(無いと `result` ではなく GraphQL のエラー `AUTH_NOT_AUTHORIZED` で返る) |
 | 連携(`lineLinkCandidates`、`linkLineAccountFromMessage`、`issueLineLinkCode`、`unlinkLineAccount`) | `platform.member.line-link.write` |
 | 公式アカウントの名前の確認(`myOrganizationLineBotInfo`) | `platform.organization.read` |
@@ -43,6 +43,24 @@ python3 $BM/bm_next_graphql.py 'query($after: String, $since: DateTime) {
 python3 $BM/bm_next_graphql.py 'query($u: String!) { lineConversation(lineUserId: $u, last: 20) { direction messageType text occurredAt sentByMemberId } }' --vars '{"u": "U0123..."}'
 ```
 
+## 人との会話と「未対応」の印
+
+`personConversations` は、LINE のやりとりを相手 1 人(グループ・トークルームは 1 つ)ごとにまとめた一覧。最後のメッセージの新しい順で、画面の「受信」に並ぶものと同じ。「LINE で返信していない人は?」はこれで答える。
+
+- 引数は `unresolvedOnly`(未対応だけ)、`search`(相手の名前・LINE の表示名・管理番号の一部)、`first`(既定 50、最大 500)。1 つだけ読むのは `personConversation(id:)`。
+- `id` は `line:` と相手の ID をつないだもの。`to` を `lineTalk(to:)` に渡すと中身が読め、`sendLineMessage(to:)` に渡すと返信できる。
+- **未対応の印(`isUnresolved`)は組織で共通。** 相手からメッセージが届くと付き、だれか 1 人が `sendLineMessage` で返信するか、対応済みにすると、全員の分が消える。一斉送信(`sendLineBroadcast`)では消えない。
+- 送受信の直後は、一覧への反映に数秒かかることがある。
+- 対応済みにするのは `resolvePersonConversation(input: { id, upTo })`。`upTo` には、読んだ `lastMessage.cursor` を渡す。そのあとに届いたメッセージは未対応のまま残る。**全員の「受信」から消えるので、相手と最後のメッセージをユーザーに見せて確かめてから呼ぶ。** 結果の `MEMBER_SESSION_REQUIRED` は、なりすまし中や `--act-as` で呼んだとき。
+- だれがいつ対応したかは `resolution` に残る。
+
+```sh
+python3 $BM/bm_next_graphql.py '{ personConversations(unresolvedOnly: true) { id to displayName member { name } lastMessage { cursor direction preview at } } }'
+python3 $BM/bm_next_graphql.py 'mutation($id: String!, $upTo: String!) { resolvePersonConversation(input: { id: $id, upTo: $upTo }) { result isUnresolved } }' --vars '{"id": "line:U0123...", "upTo": "<lastMessage.cursor>"}'
+```
+
+画面は作業管理の `https://works.bm-next.ai/received`、1 人のトークは `/received/line/{to}`。
+
 ## 受信した写真・ファイルを取ってくる
 
 `messageType` が `image` / `video` / `audio` / `file` のイベントは、`contentUrl` に中身を読む URL が付く。「LINE で送られてきた写真をメールで○○さんに送って」のような依頼は、これで落としてから、メールのスキル(Gmail・Outlook)で**添付して**送る。
@@ -60,7 +78,7 @@ python3 $BM/bm_next_graphql.py 'query($u: String!) { lineConversation(lineUserId
 curl -sSf -o photo.jpg "<contentUrl>"
 ```
 
-トークの一覧(受信箱の画面と同じもの)は `lineTalks(first:)`、1 つのトーク(友だちとの 1 対 1 か、グループ・トークルーム)を新しい順に読むのは `lineTalk(to:, last:, before:)`。`to` は友だちの userId か groupId で、`before` に `cursor` を渡すとそれより前を読む。グループに送られてきた写真を探すときは、`lineTalk` に groupId を渡す。
+トークの一覧は `personConversations`(上の「人との会話と「未対応」の印」)、1 つのトーク(友だちとの 1 対 1 か、グループ・トークルーム)を新しい順に読むのは `lineTalk(to:, last:, before:)`。`to` は友だちの userId か groupId で、`before` に `cursor` を渡すとそれより前を読む。グループに送られてきた写真を探すときは、`lineTalk` に groupId を渡す。
 
 ## 送る
 
