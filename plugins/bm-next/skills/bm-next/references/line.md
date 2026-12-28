@@ -45,13 +45,14 @@ python3 $BM/bm_next_graphql.py 'query($u: String!) { lineConversation(lineUserId
 
 ## 人との会話と「未対応」の印
 
-`personConversations` は、LINE のやりとりを相手 1 人(グループ・トークルームは 1 つ)ごとにまとめた一覧。最後のメッセージの新しい順で、画面の「受信」に並ぶものと同じ。「LINE で返信していない人は?」はこれで答える。
+`personConversations` は、LINE のやりとりを相手 1 人(グループ・トークルームは 1 つ)ごとにまとめた一覧。最後のメッセージの新しい順。`receivedOnly: true` を付けると、画面の「受信」に並ぶものと同じになる。「LINE で返信していない人は?」はこれで答える。
 
-- 引数は `unresolvedOnly`(未対応だけ)、`search`(相手の名前・LINE の表示名・管理番号の一部)、`first`(既定 50、最大 500)。1 つだけ読むのは `personConversation(id:)`。
+- 引数は `unresolvedOnly`(未対応だけ)、`receivedOnly`(相手から届いたことのあるものだけを、最後に届いた順に。こちらから送っただけの相手を除く)、`search`(相手の名前・LINE の表示名・管理番号の一部)、`first`(既定 50、最大 500)。1 つだけ読むのは `personConversation(id:)`。
 - `id` は `line:` と相手の ID をつないだもの。`to` を `lineTalk(to:)` に渡すと中身が読め、`sendLineMessage(to:)` に渡すと返信できる。
 - **未対応の印(`isUnresolved`)は組織で共通。** 相手からメッセージが届くと付き、だれか 1 人が `sendLineMessage` で返信するか、対応済みにすると、全員の分が消える。一斉送信(`sendLineBroadcast`)では消えない。
 - 送受信の直後は、一覧への反映に数秒かかることがある。
 - 対応済みにするのは `resolvePersonConversation(input: { id, upTo })`。`upTo` には、読んだ `lastMessage.cursor` を渡す。そのあとに届いたメッセージは未対応のまま残る。**全員の「受信」から消えるので、相手と最後のメッセージをユーザーに見せて確かめてから呼ぶ。** 結果の `MEMBER_SESSION_REQUIRED` は、なりすまし中や `--act-as` で呼んだとき。
+- `lastMessage` は送受信のどちらも含む最後のメッセージ、`lastInbound` は相手から最後に届いたもの(一度も届いていなければ null)。
 - だれがいつ対応したかは `resolution` に残る。
 
 ```sh

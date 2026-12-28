@@ -207,7 +207,7 @@ myOAuthGrants: [OAuthGrant!]!
 ## query personConversations
 
 ```graphql
-personConversations(unresolvedOnly: Boolean search: String first: Int): [PersonConversationEntry!]!
+personConversations(unresolvedOnly: Boolean search: String first: Int receivedOnly: Boolean): [PersonConversationEntry!]!
 ```
 
 必要な権限: 組織に所属していること、スコープ `platform.line-message.read`
@@ -525,7 +525,7 @@ workConversationTabs(workId: String! yearMonth: YearMonthInput): [WorkConversati
 ## query workConversations
 
 ```graphql
-workConversations(unreadOnly: Boolean @deprecated(reason: "Use unresolvedOnly.") unresolvedOnly: Boolean unresolvedByAnyone: Boolean yearMonth: YearMonthInput first: Int): [WorkConversationEntry!]!
+workConversations(unreadOnly: Boolean @deprecated(reason: "Use unresolvedOnly.") unresolvedOnly: Boolean unresolvedByAnyone: Boolean yearMonth: YearMonthInput first: Int receivedOnly: Boolean): [WorkConversationEntry!]!
 ```
 
 必要な権限: 組織に所属していること、スコープ `works.message.read`
@@ -3428,6 +3428,7 @@ member: PersonConversationMember
 managementNo: String
 displayName: String
 lastMessage: PersonConversationMessage!
+lastInbound: PersonConversationMessage
 isUnresolved: Boolean!
 resolution: PersonConversationResolved
 ```
