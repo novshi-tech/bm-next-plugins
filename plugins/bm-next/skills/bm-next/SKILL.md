@@ -159,7 +159,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 作業 × 実施月 × 相手ごとの会話を読み書きする。`partnerId` を省くと社内、渡すとその取引先の組織に届く。使う前に [references/messages.md](references/messages.md) を読む。
 
 - 自分の未対応は `workConversations(unresolvedOnly: true)`、ほかの人の分も含めるなら `unresolvedByAnyone: true`(画面の「受信」と同じ一覧)、会話の全文は `workMessages`。取引先から届いたファイルの未対応は `workFiles(unresolvedOnly: true)`([work-files.md](references/work-files.md) の「対応済みにする」)。
-- **送る前に、相手の会社名(または「社内」)・宛先・本文の全文をユーザーに見せて確かめる。** 取引先に届いたものは、取り消しても本文が相手に残る。
+- **送る前に、相手の会社名(または「社内」)・宛先・本文の全文をユーザーに見せて確かめる。** 間違えて送ったものは `retractWorkMessage` で取り消せる(両社の画面から本文が消え、取り消したことだけが残る。元に戻せない)。送信済みの通知メールは残る。内容の訂正には、前の本文が残る `editWorkMessage` を使う。
 - 内容を確かめたことだけを伝えるときは、`acknowledgeWorkMessage`(「確認しました」)を使う。
 
 ## 契約と月の請求・請求書
