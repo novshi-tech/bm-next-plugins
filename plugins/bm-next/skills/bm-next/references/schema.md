@@ -832,7 +832,7 @@ deleteFeatureFlag(featureFlagId: String!): DeleteFeatureFlagPayload!
 createApiKey(input: CreateApiKeyInput!): CreateApiKeyPayload!
 ```
 
-必要な権限: 組織に所属していること、スコープ `platform.api-key.write`、DeniesOAuthConnection
+必要な権限: 組織に所属していること、スコープ `platform.api-key.write`、DeniesOAuthConnection、DeniesApiKey
 
 ## mutation revokeApiKey
 
@@ -870,7 +870,7 @@ deleteMagicLink(input: DeleteMagicLinkInput!): DeleteMagicLinkPayload!
 requestNewPasskey: NewPasskeyRequest!
 ```
 
-必要な権限: 組織に所属していること、DeniesOAuthConnection
+必要な権限: 組織に所属していること、DeniesOAuthConnection、DeniesApiKey
 
 ## mutation deleteIdentifier
 
