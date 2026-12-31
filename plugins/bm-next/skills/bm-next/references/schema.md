@@ -840,7 +840,7 @@ createApiKey(input: CreateApiKeyInput!): CreateApiKeyPayload!
 revokeApiKey(input: RevokeApiKeyInput!): RevokeApiKeyPayload!
 ```
 
-必要な権限: 組織に所属していること、スコープ `platform.api-key.write`
+API キーを失効する。自分のキー (platform.api-key.write) か、同じ組織のメンバーのキー (platform.member.write)。権限のないキーは NOT_FOUND。。必要な権限: 組織に所属していること
 
 ## mutation removeSession
 
@@ -999,6 +999,14 @@ deleteMember(input: DeleteMemberInput!): DeleteMemberPayload!
 ```
 
 必要な権限: 組織に所属していること、スコープ `platform.member.write`
+
+## mutation revokeMemberSessions
+
+```graphql
+revokeMemberSessions(input: RevokeMemberSessionsInput!): RevokeMemberSessionsPayload!
+```
+
+メンバーをすべての端末からログアウトさせる (5 分以内)。本人か platform.member.write を持つ人が使える。ログインの方法の登録と API キーは残る。。必要な権限: 組織に所属していること
 
 ## mutation approveOAuthAuthorization
 
@@ -3046,6 +3054,7 @@ name: String!
 managementNo: String
 status: GenericEntityStatus!
 identifiers: [Identifier!]!
+apiKeys(from: String count: Int): QueryResultOfApiKey!  # このメンバーが発行した API キー。管理者が確かめて失効するためのもの (キーの中身は返さない)。自分のキーは myApiKeys。
 ```
 
 ## type MemberPayload
@@ -3693,6 +3702,12 @@ contract: Contract!
 ```graphql
 result: RevokeApiKeyResult!
 apiKey: ApiKey
+```
+
+## type RevokeMemberSessionsPayload
+
+```graphql
+member: Member!
 ```
 
 ## type Role
@@ -5314,6 +5329,12 @@ id: String!
 ```graphql
 organizationId: String!
 productCode: ProductCode!
+```
+
+## input RevokeMemberSessionsInput
+
+```graphql
+memberId: String!
 ```
 
 ## input RevokeOAuthClientInput

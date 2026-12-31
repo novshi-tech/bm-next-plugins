@@ -51,7 +51,7 @@ python3 $BM/bm_next_all.py 'query($from: String) { works(from: $from) { results 
 | 不在・祝日 | `absences`、`absencesByMonth`、`nationalHolidays` |
 | パートナー(取引先の組織) | `partners`、`organizationLinks` |
 | 施設・メーター・検針 | `facilities`、`facility`、`meters`、`meterChanges` |
-| メンバー・ロール・API キー | `members`、`roles`、`myApiKeys` |
+| メンバー・ロール・API キー | `members`、`roles`、`myApiKeys`。ほかのメンバーの API キーは `member(id) { apiKeys { results { id name createdAt isRevoked } } }`(メンバーの編集の権限が要る)。`revokeApiKey` で失効、`revokeMemberSessions` でそのメンバーをすべての端末からログアウト(5 分以内)。どちらも相手の利用が止まるので、対象の名前を見せて確認を取ってから実行する |
 | 顧客の組織を作る・探す(System 組織のキーだけ) | `createCustomerOrganization`、`organizations` |
 | LINE 公式アカウント | `personConversations`、`personConversation`、`resolvePersonConversation`、`lineEvents`、`lineConversation`、`lineTalks`、`lineTalk`、`sendLineMessage`、`lineBroadcastRecipients`、`sendLineBroadcast`、`lineLinkCandidates`、`linkLineAccountFromMessage` |
 | 共有ファイル・共有リンク | `uploadSharedFile`、`createFileShareLink`、`revokeFileShareLink`、`deleteSharedFile`、`sharedFiles`、`sharedFile` |
